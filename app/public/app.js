@@ -105,7 +105,7 @@
 /* Kokkeri frontend – vanilla JS, ingen frameworks.
  * Samlet af build-dele (app/parts/p*.js -> public/app.js). */
 
-const APP_VERSION = 59;
+const APP_VERSION = 60;
 
 /* localStorage kan kaste (privat vindue, blokerede cookies) - preferencer maa
  * aldrig kunne vaelte appen. */
@@ -2790,6 +2790,15 @@ async function fetchImageAsDataUrl(url) {
 }
 
 /* ---------------- import fra URL ---------------- */
+/* Sidens egen adresse i indsat HTML: canonical først, så og:url. */
+function kildeUrlFraHtml(html) {
+  const m = String(html).match(/<link[^>]+rel\s*=\s*["']canonical["'][^>]*>/i) ||
+            String(html).match(/<meta[^>]+property\s*=\s*["']og:url["'][^>]*>/i);
+  if (!m) return '';
+  const v = m[0].match(/(?:href|content)\s*=\s*["'](https?:\/\/[^"']+)["']/i);
+  return v ? v[1] : '';
+}
+
 function importUrlModal() {
   openModal(`<h2>🌐 Importér opskrift</h2>
     <p class="muted small">Indsæt et link til en opskrift – fx fra Valdemarsro, Arla, Madens Verden
@@ -2846,10 +2855,30 @@ function importUrlModal() {
       return false;
     };
 
+    /* HTML/tekst indsat i URL-feltet: et <input> sluger linjeskiftene, og hele siden
+     * ville blive sendt som ?url= (for lang -> »HTTP 400«). Flyt den over i
+     * indsæt-feltet i stedet - med linjeskiftene intakte. */
+    const tilIndsaet = tekst => {
+      paste.value = tekst;
+      input.value = '';
+      const d = m.querySelector('#impPasteBox');
+      if (d) d.open = true;
+      status.textContent = 'Det ligner sidens indhold, ikke et link – det er lagt i indsæt-feltet. Tryk »Hent opskrift«.';
+    };
+    const ikkeEtLink = t => /[\s<>]/.test(t.trim()) || t.length > 2000;
+    input.addEventListener('paste', e => {
+      const t = (e.clipboardData && e.clipboardData.getData('text')) || '';
+      if (t.trim() && ikkeEtLink(t)) { e.preventDefault(); tilIndsaet(t); }
+    });
+
     const go = async () => {
+      if (input.value.trim() && ikkeEtLink(input.value)) tilIndsaet(input.value);
       let url = input.value.trim();
       if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
       const raw = paste.value.trim();
+      /* intet link angivet: tag sidens egen adresse fra den indsatte HTML, så
+       * opskriften stadig får sit kilde-link */
+      if (!url && raw) url = kildeUrlFraHtml(raw);
       if (!url && !raw) return;
       const btn = m.querySelector('#impGo');
       btn.disabled = true;

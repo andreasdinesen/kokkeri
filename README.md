@@ -121,6 +121,10 @@ genererede filer direkte.
 
 ## Versionshistorik
 
+- **v60**: **Sidens kilde i URL-feltet.** Indsætter du sidens HTML i URL-feltet, flytter
+  Kokkeri den selv over i indsæt-feltet (med linjeskiftene) i stedet for at sende den
+  som et kæmpe link (»HTTP 400«). Uden link tages kilde-adressen fra sidens
+  `canonical`/`og:url`.
 - **v59**: **Tydelig besked, når en side afviser Kokkeri.** Sider med bot-værn (fx
   Cloudflare) svarer 403 til servere. Før endte det som et nøgent »HTTP 502«; nu siger
   importen, at siden afviser automatisk hentning, og folder »Indsæt indholdet her« ud,
