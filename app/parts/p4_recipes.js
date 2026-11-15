@@ -1166,9 +1166,9 @@ function importUrlModal() {
     tider og billede ud og gemmer linket, så du altid kan gå tilbage til originalen.</p>
     <label class="fld"><span>URL</span><input id="impUrl" placeholder="https://…" autocomplete="off"></label>
     <details style="margin-top:12px" id="impPasteBox">
-      <summary class="small muted" style="cursor:pointer">Siden kræver login? Eller opskriften står i dine noter? Indsæt indholdet her</summary>
+      <summary class="small muted" style="cursor:pointer">Siden kræver login eller afviser Kokkeri? Eller står opskriften i dine noter? Indsæt indholdet her</summary>
       <p class="small muted" style="margin:8px 0 6px">
-        <b>Side bag login:</b> åbn opskriften i din browser (logget ind), vis sidens kilde
+        <b>Side bag login eller med bot-værn:</b> åbn opskriften i din browser (logget ind), vis sidens kilde
         (<span class="kbd">⌘⌥U</span> / <span class="kbd">Ctrl+U</span>), kopiér det hele og indsæt her –
         så bruges din egen adgang, og Kokkeri parser HTML'en præcis som ved et link.
         Alternativt: markér al tekst på siden (<span class="kbd">⌘A</span>, <span class="kbd">⌘C</span>) og indsæt.<br>
@@ -1248,6 +1248,11 @@ function importUrlModal() {
       } catch (e) {
         status.textContent = 'Fejl: ' + e.message;
         btn.disabled = false;
+        /* siden afviser servere: fold indsæt-feltet ud, så næste skridt er lige dér */
+        if (e.svar && e.svar.pasteHint) {
+          const d = m.querySelector('#impPasteBox');
+          if (d) { d.open = true; const t = m.querySelector('#impPaste'); if (t) t.focus(); }
+        }
       }
     };
     m.querySelector('#impGo').onclick = go;

@@ -2,7 +2,7 @@
 /* Kokkeri frontend – vanilla JS, ingen frameworks.
  * Samlet af build-dele (app/parts/p*.js -> public/app.js). */
 
-const APP_VERSION = 58;
+const APP_VERSION = 59;
 
 /* localStorage kan kaste (privat vindue, blokerede cookies) - preferencer maa
  * aldrig kunne vaelte appen. */
@@ -60,7 +60,11 @@ async function api(path, opts) {
   const r = await fetch(path, o);
   let j = null;
   try { j = await r.json(); } catch (e) {}
-  if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status));
+  if (!r.ok) {
+    const e = new Error((j && j.error) || ('HTTP ' + r.status));
+    e.svar = j;
+    throw e;
+  }
   return j;
 }
 

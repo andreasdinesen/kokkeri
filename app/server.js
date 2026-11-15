@@ -810,7 +810,7 @@ function extractRecipe(html, pageUrl) {
 const NET_FEJL_SIDE = 'Kunne ikke hente siden – tjek adressen, eller prøv igen senere';
 async function fetchPage(url, tilladPrivat) {
   const r = await netvagt.vagtFetch(url, { headers: FETCH_HEADERS, timeoutMs: 20000, maksBytes: 8e6, tilladPrivat: !!tilladPrivat });
-  if (!r.ok) throw new Error('Siden svarede ' + r.status);
+  if (!r.ok) { const e = new Error('Siden svarede ' + r.status); e.sideStatus = r.status; throw e; }
   return await r.text();
 }
 
@@ -2346,8 +2346,14 @@ ${rec.url ? `<p class="foot">Original: <a href="${H(rec.url)}" rel="noopener">${
         });
       } catch (e) {
         /* Netvagtens fejl (blokeret/ikke naaet/timeout/for stor) ser ens ud udadtil. */
-        if (e.kode) { netFejlLog('import', e); return err(res, 502, NET_FEJL_SIDE); }
-        return err(res, 502, 'Kunne ikke hente siden: ' + e.message);
+        /* 422, ikke 502: Cloudflare-tunnellen foran Kokkeri bytter et 502-svar ud med
+         * sin egen side, og saa naar beskeden aldrig frem (brugeren saa kun »HTTP 502«). */
+        if (e.kode) { netFejlLog('import', e); return err(res, 422, NET_FEJL_SIDE); }
+        if (e.sideStatus === 401 || e.sideStatus === 403 || e.sideStatus === 429 || e.sideStatus === 503) {
+          /* Bot-vaern (Cloudflare o.l.) afviser servere - men ikke brugerens egen browser. */
+          return send(res, 422, { error: 'Siden afviser automatisk hentning (svarede ' + e.sideStatus + '). Åbn opskriften i din browser, vælg Vis kilde (⌘⌥U), kopiér alt og indsæt det i feltet herunder.', pasteHint: true });
+        }
+        return err(res, 422, 'Kunne ikke hente siden: ' + e.message);
       }
     }
 

@@ -121,6 +121,10 @@ genererede filer direkte.
 
 ## Versionshistorik
 
+- **v59**: **Tydelig besked, når en side afviser Kokkeri.** Sider med bot-værn (fx
+  Cloudflare) svarer 403 til servere. Før endte det som et nøgent »HTTP 502«; nu siger
+  importen, at siden afviser automatisk hentning, og folder »Indsæt indholdet her« ud,
+  så du kan indsætte sidens kilde (⌘⌥U) fra din egen browser.
 - **v58**: **Kun vin fra kælderen.** Vinfeltet på madplanen, vinforslagene og
   assistentens kig i kælderen viser nu kun vin (rød, hvid, rosé, mousserende, sød og
   hedvin) – whisky og gin fra Cellarius hører ikke til aftensmaden.
