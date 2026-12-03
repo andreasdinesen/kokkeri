@@ -64,7 +64,9 @@ app_version = m.group(1)
 # Stemplet er samtidig kilde.js' KVITTERING: den afviser en tag, hvis koden
 # indeni er stemplet med et andet nummer end taggen lover.
 index_html = read('app/public/index.html')
-index_html = re.sub(r'(style\.css|app\.js)(\?v=\d+)?', rf'\1?v={app_version}', index_html)
+index_html = re.sub(r'(style\.css|glas\.css|app\.js)(\?v=\d+)?', rf'\1?v={app_version}', index_html)
+if f'glas.css?v={app_version}' not in index_html:
+    sys.exit('FEJL: glas.css er ikke linket/stemplet i index.html')
 with open('app/public/index.html', 'w', encoding='utf-8') as f:
     f.write(index_html)
 
@@ -76,7 +78,8 @@ if f"const APP_VER = '{app_version}';" not in sw_js:
 
 # --- sikkerhedstjek paa kilderne ---
 for name in ['app/server.js', 'app/oauth.js', 'app/mcp.js', 'app/huti.js', 'app/netvagt.js', 'app/kilde.js',
-             'app/public/index.html', 'app/public/app.js', 'app/public/style.css', 'app/public/sw.js'] + shared:
+             'app/public/index.html', 'app/public/app.js', 'app/public/style.css', 'app/public/glas.css',
+             'app/public/sw.js'] + shared:
     txt = read(name)
     hits = set(re.findall(r'\{\{[A-Z_]+\}\}', txt))
     if hits:

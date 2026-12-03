@@ -153,8 +153,14 @@ const DEFAULT_APP = {
 const app = () => Object.assign({}, DEFAULT_APP, S.settings.app || {});
 
 /* ---------------- API ---------------- */
+/* window.top kan ikke laeses paa tvaers af sites - det er netop tilfaeldet,
+ * vi leder efter, saa en undtagelse betyder ogsaa »i en ramme«. */
+const I_RAMME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 async function api(path, opts) {
   const o = Object.assign({ headers: {} }, opts || {});
+  /* Vises vi i en iframe, beder vi om en partitioneret login-cookie - se
+   * sessionsCookie() i server.js. Uden den logges man aldrig ind i rammen. */
+  if (I_RAMME) o.headers['X-Kokkeri-Ramme'] = '1';
   if (o.body !== undefined) {
     o.method = o.method || 'POST';
     o.headers['Content-Type'] = 'application/json';
@@ -1072,6 +1078,7 @@ function renderNav() {
   });
   $('#navSearch').onclick = openPalette;
   renderNavTimers();
+  renderTabbar();
   /* Versionsnummeret er ogsaa UDVEJEN: en service worker kan servere gammel
      kode, og saa er et klik her den hurtigste vej til den nye. Automatikken
      (reg.update i index.html) klarer det normalt - men en udvej skal virke
@@ -1093,6 +1100,31 @@ function renderNav() {
   const A = app();
   $('#brandName').textContent = A.appTitle || 'Kokkeri';
   $('#brandLogo').innerHTML = S.settings.logo ? `<img class="navlogo" src="${S.settings.logo}">` : '🍳';
+}
+
+/* Fanelinjen i bunden paa en telefon (kun glas-skinnet viser den - se glas.css).
+ * De fem sider, man bruger i koekkenet, plus »Mere«, der aabner hele menuen.
+ * Tegnes hver gang sidebaren tegnes, saa den aktive side og taellerne passer. */
+const TABBAR = ['dash', 'recipes', 'plan', 'shopping', 'timers'];
+const TABBAR_KORT = { shopping: 'Indkøb' };
+function renderTabbar() {
+  let bar = $('#tabbar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'tabbar';
+    bar.setAttribute('role', 'tablist');
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML = TABBAR.map(id => {
+    const v = VIEWS.find(x => x.id === id);
+    return `<button class="${S.view === id ? 'active' : ''}" data-view="${id}" role="tab" aria-selected="${S.view === id}">
+      <span class="ico">${v.ico}</span><span class="tl">${TABBAR_KORT[id] || v.label}</span>${navBadge(id)}</button>`;
+  }).join('') + '<button data-mere="1" aria-label="Mere"><span class="ico">☰</span><span class="tl">Mere</span></button>';
+  $$('#tabbar button[data-view]').forEach(b => b.onclick = () => {
+    document.body.classList.remove('navopen');
+    goto(b.dataset.view);
+  });
+  bar.querySelector('[data-mere]').onclick = () => document.body.classList.toggle('navopen');
 }
 
 /* aktive timere i sidebaren - nedtaellingen opdateres af timer-motoren via [data-timerid] */
@@ -1390,7 +1422,8 @@ async function boot() {
   $('#themeQuick').onclick = () => {
     const cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = cur;
-    try { localStorage.setItem('kk_theme', cur); } catch (e) {}
+    /* et tema, en iframe har sat for fanen (?tema=), maa ikke tage over igen ved naeste genindlaes */
+    try { localStorage.setItem('kk_theme', cur); sessionStorage.removeItem('kk_tema'); } catch (e) {}
     updateThemeBtn();
   };
   $('#wakeQuick').onclick = () => setWakeLock(!S.wakeOn);
@@ -5952,6 +5985,18 @@ RENDER.settings = () => {
       <button class="btn primary" id="setSave">Gem indstillinger</button>
     </div>
   </div>
+  <div class="panelbox">
+    <h2 style="margin-top:0">Udseende på denne enhed</h2>
+    <p class="small muted">Gælder kun denne browser, ligesom lyst/mørkt tema.
+      Glas er matteret glas med Inter-skrift og en fanelinje i bunden på telefonen.</p>
+    <div class="rowflex" id="skinValg">
+      <button class="chip chipbtn" data-skin="standard">Standard</button>
+      <button class="chip chipbtn" data-skin="glas">Glas</button>
+      <span style="width:12px"></span>
+      <button class="chip chipbtn" data-tema="dark">Mørkt</button>
+      <button class="chip chipbtn" data-tema="light">Lyst</button>
+    </div>
+  </div>
   </div>
 
   <div class="fane" data-fane="integrationer">
@@ -6251,7 +6296,32 @@ function visSettingsFane(id) {
     if (her && her.side === 'settings') synkAdresse(true);
   }
 }
+/* Udseende: skin (standard/glas) og tema (lyst/mørkt) - begge pr. maskine i
+ * localStorage, som index.html laeser foer foerste paint. Et valg her vinder
+ * ogsaa over et tema, en iframe har sat for fanen (?tema=). */
+function bindUdseende() {
+  const box = $('#skinValg');
+  if (!box) return;
+  const d = document.documentElement;
+  const vis = () => {
+    box.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('sel', (d.dataset.skin || 'standard') === b.dataset.skin));
+    box.querySelectorAll('[data-tema]').forEach(b => b.classList.toggle('sel', d.dataset.theme === b.dataset.tema));
+  };
+  box.querySelectorAll('[data-skin]').forEach(b => b.onclick = () => {
+    if (b.dataset.skin === 'glas') d.dataset.skin = 'glas'; else delete d.dataset.skin;
+    try { localStorage.setItem('kk_skin', b.dataset.skin); } catch (e) {}
+    vis();
+  });
+  box.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => {
+    d.dataset.theme = b.dataset.tema;
+    try { localStorage.setItem('kk_theme', b.dataset.tema); sessionStorage.removeItem('kk_tema'); } catch (e) {}
+    updateThemeBtn();
+    vis();
+  });
+  vis();
+}
 function bindSettingsFaner() {
+  bindUdseende();
   let gemt = null;
   try { gemt = localStorage.getItem('kk_settings_fane'); } catch (e) {}
   // adressens fane vinder over den gemte - det er den, der blev bedt om

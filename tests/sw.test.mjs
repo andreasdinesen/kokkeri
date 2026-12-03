@@ -68,7 +68,8 @@ function verden() {
 console.log('Service worker: hvidliste for cachen');
 
 const MAA = [
-  '/', '/index.html', '/app.js?v=34', '/style.css?v=34', '/manifest.webmanifest', '/icon-192.png',
+  '/', '/index.html', '/app.js?v=34', '/style.css?v=34', '/glas.css?v=34', '/fonts/inter-latin-wght-normal.woff2',
+  '/manifest.webmanifest', '/icon-192.png',
   '/api/items', '/api/items?fields=card', '/api/items/rec-000001', '/api/image/rec-000001?v=17'
 ];
 const MAA_IKKE = [

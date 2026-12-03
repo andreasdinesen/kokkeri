@@ -1,0 +1,289 @@
+/* Kokkeri – glas-skin.
+ *
+ * Et valgfrit udseende oven på style.css: matteret glas (gennemsigtige flader
+ * med sløring bagved, en lys kant foroven og en blød skygge), Inter og runde
+ * hjørner. Lavet til at passe ind ved siden af et Home Assistant-dashboard med
+ * samme formsprog, men virker lige så godt alene.
+ *
+ * ALT herinde er afgrænset til :root[data-skin="glas"]. Uden attributten gør
+ * filen ingenting - standardudseendet er uændret for alle, der ikke vælger det.
+ * Skinnet er en AKSE ved siden af temaet: data-theme (light/dark) bestemmer
+ * stadig lyst eller mørkt, data-skin bestemmer materialet.
+ *
+ * Indlejret (data-embed, se index.html) bliver sidebaren til en svævende
+ * fanelinje i toppen, så appen kan stå i en iframe uden sin egen ramme.
+ */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- materialet ----------
+ * --g-*: glassets egne størrelser. --card/--panel osv. sættes til de samme
+ * gennemsigtige værdier, så alle regler i style.css, der bruger dem, bliver
+ * glas uden at skulle skrives om én for én. */
+:root[data-skin="glas"] {
+  --g-blur: blur(24px) saturate(1.7);
+  --g-blur-tyk: blur(34px) saturate(1.8);
+  --g-r: 20px;
+  --g-r-lille: 14px;
+  --g-glans: inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px rgba(255,255,255,.04);
+  --g-skygge: 0 10px 30px rgba(0,0,0,.28);
+  --g-baggrund:
+    radial-gradient(1100px 700px at 18% -5%, #2b3d4f 0%, transparent 60%),
+    radial-gradient(900px 700px at 105% 100%, #24323f 0%, transparent 60%),
+    linear-gradient(160deg, #151d26, #0b1016);
+
+  --bg: #0f151c;
+  --panel: rgba(36, 48, 62, .55);
+  --card: rgba(30, 40, 52, .5);
+  --card2: rgba(44, 56, 70, .55);
+  --border: rgba(255,255,255,.10);
+  --text: #eef3f7;
+  --muted: rgba(238,243,247,.6);
+  --accent: #f5b04f;
+  --g-fyld: #f5b04f;
+  --g-fyld2: #e09a35;
+  --accent-dim: #e09a35;
+  --amber: #f5b04f;
+  --blue: #8cc4ff;
+  --shadow: var(--g-skygge);
+}
+:root[data-skin="glas"][data-theme="light"] {
+  --g-glans: inset 0 1px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(255,255,255,.35);
+  --g-skygge: 0 10px 30px rgba(20,40,60,.12);
+  --g-baggrund:
+    radial-gradient(1200px 700px at 12% 0%, #e7eef4 0%, transparent 60%),
+    radial-gradient(900px 700px at 100% 100%, #c3d2de 0%, transparent 60%),
+    linear-gradient(160deg, #a8bccc, #8da3b4);
+
+  --bg: #b4c4d1;
+  --panel: rgba(255,255,255,.62);
+  --card: rgba(255,255,255,.5);
+  --card2: rgba(255,255,255,.66);
+  --border: rgba(255,255,255,.75);
+  --text: #14202b;
+  --muted: rgba(20,32,43,.62);
+  --accent: #9a540a;
+  --g-fyld: #ef9a2b;
+  --g-fyld2: #e08a1c;
+  --accent-dim: #87490a;
+  --amber: #9a540a;
+  --red: #c4302b;
+  --blue: #1d64b8;
+}
+
+:root[data-skin="glas"] body {
+  background: var(--g-baggrund) fixed;
+  font-family: 'Inter Variable', Inter, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: 'cv11', 'ss03';
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-skin="glas"] h1 { font-weight: 650; letter-spacing: -.02em; }
+:root[data-skin="glas"] h2, :root[data-skin="glas"] h3 { font-weight: 620; letter-spacing: -.01em; }
+
+/* ---------- flader ----------
+ * Én opskrift for glas: gennemsigtig flade, sløring af det bagved, lys kant
+ * foroven (glansen) og en blød skygge. Listen er alt, der i style.css er et
+ * kort, et panel eller en svævende flade. */
+:root[data-skin="glas"] nav,
+:root[data-skin="glas"] .card,
+:root[data-skin="glas"] .panelbox,
+:root[data-skin="glas"] .reccard,
+:root[data-skin="glas"] .daycol,
+:root[data-skin="glas"] .timercard,
+:root[data-skin="glas"] .findpanel,
+:root[data-skin="glas"] .filterbox,
+:root[data-skin="glas"] .modal,
+:root[data-skin="glas"] #palette .palbox,
+:root[data-skin="glas"] #toast,
+:root[data-skin="glas"] .ai-panel,
+:root[data-skin="glas"] #loginView .logincard,
+:root[data-skin="glas"] .toc:hover,
+:root[data-skin="glas"] .toc:focus-within,
+:root[data-skin="glas"] #cookMode .cmhead,
+:root[data-skin="glas"] #cookMode .cmfoot,
+:root[data-skin="glas"] #navToggle {
+  -webkit-backdrop-filter: var(--g-blur);
+  backdrop-filter: var(--g-blur);
+  border: 1px solid var(--border);
+  box-shadow: var(--g-glans), var(--g-skygge);
+}
+:root[data-skin="glas"] .card,
+:root[data-skin="glas"] .panelbox,
+:root[data-skin="glas"] .reccard,
+:root[data-skin="glas"] .daycol,
+:root[data-skin="glas"] .timercard,
+:root[data-skin="glas"] .findpanel,
+:root[data-skin="glas"] .filterbox { border-radius: var(--g-r); }
+:root[data-skin="glas"] .modal,
+:root[data-skin="glas"] #palette .palbox,
+:root[data-skin="glas"] #loginView .logincard { border-radius: 26px; -webkit-backdrop-filter: var(--g-blur-tyk); backdrop-filter: var(--g-blur-tyk); }
+:root[data-skin="glas"] .modalback { background: rgba(10,18,26,.32); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+:root[data-skin="glas"] #toast { border-radius: 16px; }
+:root[data-skin="glas"] .reccard { overflow: hidden; transition: transform .18s ease, box-shadow .18s ease; }
+:root[data-skin="glas"] .reccard:hover { transform: translateY(-2px); }
+:root[data-skin="glas"] .reccard .recimg { background: transparent; }
+:root[data-skin="glas"] .daycol.today { border-color: var(--accent); box-shadow: var(--g-glans), 0 0 0 1px var(--accent), var(--g-skygge); }
+:root[data-skin="glas"] .planentry { border-radius: 12px; background: var(--card2); border-color: var(--border); }
+:root[data-skin="glas"] .msg.ai, :root[data-skin="glas"] .ai-historik li { border-radius: 16px; }
+
+/* Kogetilstanden står i fuld skærm oven på alt - den får baggrunden med,
+ * ellers står glasfladerne på en ensfarvet flade. */
+:root[data-skin="glas"] #cookMode { background: var(--g-baggrund); }
+:root[data-skin="glas"] #cookMode .cmhead { border-radius: 0 0 var(--g-r) var(--g-r); }
+:root[data-skin="glas"] #cookMode .cmfoot { border-radius: var(--g-r) var(--g-r) 0 0; }
+
+/* sidebaren: glas, svævende med luft rundt om */
+:root[data-skin="glas"] nav { inset: 10px auto 10px 10px; width: calc(var(--navw) - 14px); border-radius: 24px; }
+:root[data-skin="glas"] nav button.navbtn { border-radius: 12px; }
+:root[data-skin="glas"] nav button.navbtn:hover { background: rgba(255,255,255,.08); }
+:root[data-skin="glas"][data-theme="light"] nav button.navbtn:hover { background: rgba(255,255,255,.45); }
+:root[data-skin="glas"] nav button.navbtn.active { background: var(--card2); box-shadow: var(--g-glans); }
+:root[data-skin="glas"] nav .navsep, :root[data-skin="glas"] nav .navfoot { border-color: var(--border); }
+:root[data-skin="glas"] #navTimers .navtimer { border-radius: 12px; }
+
+/* ---------- knapper og felter ---------- */
+:root[data-skin="glas"] button.btn,
+:root[data-skin="glas"] label.btn {
+  border-radius: 999px; padding-left: 16px; padding-right: 16px;
+  background: var(--card2); border-color: var(--border); box-shadow: var(--g-glans);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6);
+  transition: transform .12s ease, background .2s ease;
+}
+:root[data-skin="glas"] button.btn:active, :root[data-skin="glas"] label.btn:active { transform: scale(.97); }
+:root[data-skin="glas"] button.btn.primary,
+:root[data-skin="glas"] label.btn.primary {
+  background: linear-gradient(160deg, var(--g-fyld), var(--g-fyld2)); border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px rgba(239,154,43,.3);
+}
+:root[data-skin="glas"] .iconbtn { border-radius: 12px; }
+:root[data-skin="glas"] input,
+:root[data-skin="glas"] select,
+:root[data-skin="glas"] textarea { border-radius: 12px; background: var(--card2); border-color: var(--border); box-shadow: var(--g-glans); }
+:root[data-skin="glas"] input[type=checkbox] { box-shadow: none; }
+:root[data-skin="glas"] input:focus,
+:root[data-skin="glas"] select:focus,
+:root[data-skin="glas"] textarea:focus { border-color: var(--accent); outline: none; box-shadow: var(--g-glans), 0 0 0 3px rgba(245,176,79,.25); }
+:root[data-skin="glas"] .chip,
+:root[data-skin="glas"] .chipbtn,
+:root[data-skin="glas"] .fanebtn,
+:root[data-skin="glas"] .timechip { border-radius: 999px; }
+:root[data-skin="glas"] .chip.on,
+:root[data-skin="glas"] .chipbtn.sel,
+:root[data-skin="glas"] .fanebtn.on { background: var(--g-fyld); border-color: transparent; }
+:root[data-skin="glas"] nav button.navbtn .navbadge { background: var(--g-fyld); color: var(--paa-accent); }
+:root[data-skin="glas"] .faner { gap: 6px; }
+
+/* Tekst på de orange fyldte flader (primærknap, valgt chip/fane, tællere),
+ * målt mod WCAG 4.5:1: orange er lyst i begge temaer (#f5b04f / #ef9a2b), så
+ * teksten er mørk (#20150a): 9,8:1 og 7,9:1. Hvid ville give 1,9:1.
+ * --accent er derimod TEKST-farven (links, i dag-mærket, stjerner) og er
+ * derfor mørkere i det lyse tema (#9a540a), så den kan læses på lyst glas. */
+:root[data-skin="glas"] { --paa-accent: #20150a; }
+:root[data-skin="glas"] button.btn.primary,
+:root[data-skin="glas"] label.btn.primary,
+:root[data-skin="glas"] .chip.on,
+:root[data-skin="glas"] .chipbtn.sel,
+:root[data-skin="glas"] .fanebtn.on { color: var(--paa-accent); }
+
+/* ---------- indlejret: fanelinje i toppen i stedet for sidebaren ---------- */
+:root[data-embed] body { padding-left: 0; }
+:root[data-embed] #navToggle { display: none !important; }
+:root[data-embed] nav {
+  inset: 12px auto auto 12px !important; transform: none !important;
+  width: auto; max-width: calc(100vw - 150px); height: auto;
+  flex-direction: row; align-items: center; border-radius: 999px; padding: 5px;
+  box-shadow: var(--g-glans, none), var(--g-skygge, 0 6px 20px rgba(0,0,0,.25));
+}
+:root[data-embed] nav .brand,
+:root[data-embed] nav #navTimers,
+:root[data-embed] nav #navVersion,
+:root[data-embed] nav .navsep,
+:root[data-embed] nav .navfoot .who,
+:root[data-embed] nav #logoutBtn,
+:root[data-embed] nav #wakeQuick { display: none; }
+:root[data-embed] nav .navitems { display: flex; flex: none; gap: 2px; padding: 0; overflow-x: auto; scrollbar-width: none; }
+:root[data-embed] nav .navitems::-webkit-scrollbar { display: none; }
+:root[data-embed] nav button.navbtn { width: auto; white-space: nowrap; padding: 8px 14px; border-radius: 999px; }
+:root[data-embed] nav button.navbtn .hint { display: none; }
+:root[data-embed] nav .navfoot { border: 0; padding: 0 0 0 4px; }
+:root[data-embed] main,
+:root[data-embed] body.navfold main { padding: 78px 22px 40px !important; }
+:root[data-embed] body.navopen::after { display: none; }
+/* »Spørg« står i hjørnet til højre for fanelinjen, i samme højde */
+:root[data-embed] .ai-knap { position: fixed; top: 14px; right: 12px; z-index: 41; }
+:root[data-embed] #app > .toprow:first-child { padding-right: 0; }
+/* smal iframe: kun ikonerne */
+@media (max-width: 760px) {
+  :root[data-embed] nav button.navbtn > span:not(.ico):not(.navbadge) { display: none; }
+  :root[data-embed] nav button.navbtn { padding: 8px 11px; }
+}
+
+/* ---------- mobil og smal tablet: fanelinje i bunden ----------
+ * Under 900 px (samme grænse som style.css og SMAL_SKAERM i p2_shell.js) er
+ * sidebaren et overlay bag en lille knap i hjørnet. I glas får telefonen i
+ * stedet en svævende fanelinje i bunden - de fem sider, man bruger i køkkenet,
+ * plus »Mere«, der åbner hele menuen som et glasark. #tabbar tegnes af
+ * renderNav() og er skjult alle andre steder. */
+#tabbar { display: none; }
+@media (max-width: 900px) {
+  :root[data-skin="glas"]:not([data-embed]) body:not(.noauth) #tabbar {
+    display: flex; position: fixed; z-index: 45;
+    left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    width: min(520px, calc(100vw - 20px)); padding: 6px; gap: 2px; border-radius: 30px;
+    background: var(--panel); border: 1px solid var(--border);
+    -webkit-backdrop-filter: var(--g-blur-tyk); backdrop-filter: var(--g-blur-tyk);
+    box-shadow: var(--g-glans), 0 12px 34px rgba(0,0,0,.3);
+  }
+  :root[data-skin="glas"] #tabbar button {
+    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 7px 2px 5px; border: 0; border-radius: 22px; background: none; color: var(--muted);
+    font: inherit; font-size: 10.5px; font-weight: 560; cursor: pointer; position: relative;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :root[data-skin="glas"] #tabbar button .ico { font-size: 21px; line-height: 1.1; }
+  :root[data-skin="glas"] #tabbar button .tl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :root[data-skin="glas"] #tabbar button.active { background: var(--card2); color: var(--text); box-shadow: var(--g-glans); }
+  :root[data-skin="glas"] #tabbar button:active { transform: scale(.94); }
+  :root[data-skin="glas"] #tabbar .navbadge {
+    position: absolute; top: 2px; left: calc(50% + 6px); background: var(--g-fyld); color: var(--paa-accent);
+    border-radius: 999px; font-size: 10px; padding: 0 5px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+
+  /* fanelinjen erstatter hjørneknappen; indholdet skal kunne scrolles fri af den */
+  :root[data-skin="glas"]:not([data-embed]) #navToggle { display: none; }
+  :root[data-skin="glas"]:not([data-embed]) main,
+  :root[data-skin="glas"]:not([data-embed]) body.navfold main {
+    padding: 18px 14px calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+  /* menuen som ark: svævende, og HELT ude af syne, når den er lukket -
+     ellers stikker de 10 px luft frem i venstre kant */
+  :root[data-skin="glas"]:not([data-embed]) nav {
+    inset: 10px auto calc(96px + env(safe-area-inset-bottom, 0px)) 10px; width: min(300px, calc(100vw - 20px));
+    transform: translateX(calc(-100% - 24px)); box-shadow: var(--g-glans), 0 20px 60px rgba(0,0,0,.45);
+  }
+  :root[data-skin="glas"]:not([data-embed]) body.navopen nav { transform: none; }
+  :root[data-skin="glas"] body.navopen::after { background: rgba(10,18,26,.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+  /* tommelfinger-størrelse: 44 px er Apples mindste anbefalede trykflade */
+  :root[data-skin="glas"] button.btn:not(.small), :root[data-skin="glas"] label.btn:not(.small) { min-height: 44px; }
+  :root[data-skin="glas"] button.btn.small { min-height: 34px; }
+  :root[data-skin="glas"] input:not([type=checkbox]):not([type=radio]), :root[data-skin="glas"] select { min-height: 44px; font-size: 16px; } /* 16 px: iOS zoomer ellers ind */
+  :root[data-skin="glas"] .card, :root[data-skin="glas"] .panelbox, :root[data-skin="glas"] .reccard { border-radius: 18px; }
+  :root[data-skin="glas"] .modal { border-radius: 24px; }
+}
+
+/* uden backdrop-filter (ældre browsere) må glasset ikke blive gennemsigtigt
+ * og ulæseligt - så bliver fladerne næsten tætte */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-skin="glas"] { --panel: rgba(30,40,52,.94); --card: rgba(30,40,52,.9); --card2: rgba(44,56,70,.92); }
+  :root[data-skin="glas"][data-theme="light"] { --panel: rgba(255,255,255,.94); --card: rgba(255,255,255,.9); --card2: rgba(255,255,255,.94); }
+}
+@media print {
+  :root[data-skin="glas"] body { background: #fff; }
+}

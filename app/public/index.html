@@ -9,12 +9,29 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="stylesheet" href="/style.css?v=60">
+<link rel="stylesheet" href="/glas.css?v=60">
 <script data-theme-init>
-/* anvend gemt tema foer foerste paint */
-(function(){try{var t=localStorage.getItem('kk_theme');
-if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;
-else if(matchMedia('(prefers-color-scheme: light)').matches)document.documentElement.dataset.theme='light';
-else document.documentElement.dataset.theme='dark';}catch(e){}})();
+/* anvend gemt tema, skin og indlejring foer foerste paint.
+ * Adressen kan saette dem (?skin=glas&tema=lys&embed=1) - det er saadan et
+ * dashboard, der viser Kokkeri i en iframe, faar det til at passe ind.
+ *   skin  gemmes i localStorage (et valg paa maskinen, som temaet)
+ *   tema  og embed gemmes kun for fanen (sessionStorage): de hoerer til
+ *         iframen, og et sideskift fjerner ?-delen fra adressen.
+ * Adressens vaerdi bruges, ogsaa hvis lageret er spaerret (privat vindue,
+ * tredjeparts-iframe i Safari) - derfor laeses og gemmes hvert for sig. */
+(function(){var d=document.documentElement,q;
+try{q=new URLSearchParams(location.search);}catch(e){q={get:function(){return null;}};}
+function lg(s,k){try{return window[s].getItem(k);}catch(e){return null;}}
+function gm(s,k,v){try{v===null?window[s].removeItem(k):window[s].setItem(k,v);}catch(e){}}
+var tq={lys:'light',light:'light',mork:'dark',dark:'dark'}[q.get('tema')]||null;
+if(tq)gm('sessionStorage','kk_tema',tq);
+var t=tq||lg('sessionStorage','kk_tema')||lg('localStorage','kk_theme');
+if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+d.dataset.theme=t;
+var sq=q.get('skin');if(sq==='glas'||sq==='standard')gm('localStorage','kk_skin',sq);
+if((sq||lg('localStorage','kk_skin'))==='glas')d.dataset.skin='glas';
+var eq=q.get('embed');if(eq==='1')gm('sessionStorage','kk_embed','1');else if(eq==='0')gm('sessionStorage','kk_embed',null);
+if(eq==='1'||(eq!=='0'&&lg('sessionStorage','kk_embed')==='1'))d.dataset.embed='1';})();
 </script>
 </head>
 <body class="noauth">
@@ -65,7 +82,17 @@ else document.documentElement.dataset.theme='dark';}catch(e){}})();
 
 <script src="/app.js?v=60"></script>
 <script>
-if ('serviceWorker' in navigator) {
+/* I en iframe paa et andet site (I_RAMME, p1_core.js) faar Kokkeri INGEN
+   service worker. Dens fetch(req) sender ikke den partitionerede login-cookie
+   med i Chromium - /api/me svarede 200 direkte fra siden, mens /api/items,
+   der gaar gennem arbejderen, svarede 401, og appen stod paa login-siden.
+   Offline-kogetilstand hoerer til appen paa telefonen, ikke til en ramme i et
+   dashboard. En arbejder, der allerede ligger i rammens partition, fjernes. */
+if ('serviceWorker' in navigator && typeof I_RAMME !== 'undefined' && I_RAMME) {
+  navigator.serviceWorker.getRegistrations().then(function (rs) {
+    rs.forEach(function (r) { r.unregister(); });
+  }).catch(function () {});
+} else if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').then(function (reg) {
     /* Uden det her opdager en aaben fane aldrig, at der ligger en ny sw.js,
        og serverer sin egen cache videre. doda stod paa v33 paa Andreas'
