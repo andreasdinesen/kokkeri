@@ -50,8 +50,14 @@ const DEFAULT_APP = {
 const app = () => Object.assign({}, DEFAULT_APP, S.settings.app || {});
 
 /* ---------------- API ---------------- */
+/* window.top kan ikke laeses paa tvaers af sites - det er netop tilfaeldet,
+ * vi leder efter, saa en undtagelse betyder ogsaa »i en ramme«. */
+const I_RAMME = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 async function api(path, opts) {
   const o = Object.assign({ headers: {} }, opts || {});
+  /* Vises vi i en iframe, beder vi om en partitioneret login-cookie - se
+   * sessionsCookie() i server.js. Uden den logges man aldrig ind i rammen. */
+  if (I_RAMME) o.headers['X-Kokkeri-Ramme'] = '1';
   if (o.body !== undefined) {
     o.method = o.method || 'POST';
     o.headers['Content-Type'] = 'application/json';

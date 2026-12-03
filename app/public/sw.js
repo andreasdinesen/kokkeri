@@ -11,7 +11,7 @@ const CACHE = 'kokkeri-v' + APP_VER;
 /* Sidernes adresser (/opskrift/<id> ...) - SAMME liste som serveren og
  * frontenden bruger (app/shared/ruter.js). En egen liste her ville skride. */
 importScripts('/ruter.js?v=' + APP_VER);
-const CORE = ['/', '/app.js?v=' + APP_VER, '/style.css?v=' + APP_VER,
+const CORE = ['/', '/app.js?v=' + APP_VER, '/style.css?v=' + APP_VER, '/glas.css?v=' + APP_VER,
   '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -32,7 +32,7 @@ self.addEventListener('activate', e => {
  * paa maskinen: /api/settings baerer icalToken, /api/backup hele databasen,
  * /api/me og /api/access brugerne, /oauth/authorize en samtykkeside, /del/
  * et delings-token. En sortliste glemmer den naeste - derfor en hvidliste. */
-const STATISK = /^\/(|index\.html|app\.js|style\.css|manifest\.webmanifest|icon-\d+\.png|favicon\.ico)$/;
+const STATISK = /^\/(|index\.html|app\.js|style\.css|glas\.css|fonts\/[a-z0-9-]+\.woff2|manifest\.webmanifest|icon-\d+\.png|favicon\.ico)$/;
 function maaCaches(sti) {
   return STATISK.test(sti) ||
     sti === '/api/items' ||

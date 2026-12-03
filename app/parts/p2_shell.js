@@ -42,6 +42,7 @@ function renderNav() {
   });
   $('#navSearch').onclick = openPalette;
   renderNavTimers();
+  renderTabbar();
   /* Versionsnummeret er ogsaa UDVEJEN: en service worker kan servere gammel
      kode, og saa er et klik her den hurtigste vej til den nye. Automatikken
      (reg.update i index.html) klarer det normalt - men en udvej skal virke
@@ -63,6 +64,31 @@ function renderNav() {
   const A = app();
   $('#brandName').textContent = A.appTitle || 'Kokkeri';
   $('#brandLogo').innerHTML = S.settings.logo ? `<img class="navlogo" src="${S.settings.logo}">` : '🍳';
+}
+
+/* Fanelinjen i bunden paa en telefon (kun glas-skinnet viser den - se glas.css).
+ * De fem sider, man bruger i koekkenet, plus »Mere«, der aabner hele menuen.
+ * Tegnes hver gang sidebaren tegnes, saa den aktive side og taellerne passer. */
+const TABBAR = ['dash', 'recipes', 'plan', 'shopping', 'timers'];
+const TABBAR_KORT = { shopping: 'Indkøb' };
+function renderTabbar() {
+  let bar = $('#tabbar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'tabbar';
+    bar.setAttribute('role', 'tablist');
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML = TABBAR.map(id => {
+    const v = VIEWS.find(x => x.id === id);
+    return `<button class="${S.view === id ? 'active' : ''}" data-view="${id}" role="tab" aria-selected="${S.view === id}">
+      <span class="ico">${v.ico}</span><span class="tl">${TABBAR_KORT[id] || v.label}</span>${navBadge(id)}</button>`;
+  }).join('') + '<button data-mere="1" aria-label="Mere"><span class="ico">☰</span><span class="tl">Mere</span></button>';
+  $$('#tabbar button[data-view]').forEach(b => b.onclick = () => {
+    document.body.classList.remove('navopen');
+    goto(b.dataset.view);
+  });
+  bar.querySelector('[data-mere]').onclick = () => document.body.classList.toggle('navopen');
 }
 
 /* aktive timere i sidebaren - nedtaellingen opdateres af timer-motoren via [data-timerid] */
@@ -360,7 +386,8 @@ async function boot() {
   $('#themeQuick').onclick = () => {
     const cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = cur;
-    try { localStorage.setItem('kk_theme', cur); } catch (e) {}
+    /* et tema, en iframe har sat for fanen (?tema=), maa ikke tage over igen ved naeste genindlaes */
+    try { localStorage.setItem('kk_theme', cur); sessionStorage.removeItem('kk_tema'); } catch (e) {}
     updateThemeBtn();
   };
   $('#wakeQuick').onclick = () => setWakeLock(!S.wakeOn);

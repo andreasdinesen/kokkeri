@@ -271,13 +271,25 @@ function verifyPassword(user, password) {
   const stored = Buffer.from(user.pass_hash, 'hex');
   return h.length === stored.length && crypto.timingSafeEqual(h, stored);
 }
-function createSession(res, userId, secure) {
+/* Indlejret i en iframe paa et ANDET site (fx et Home Assistant-dashboard) bliver
+ * en SameSite=Lax-cookie aldrig sendt med - man ville staa paa login-siden ved
+ * hver eneste visning. Saa i en iframe (frontenden siger det med headeren
+ * X-Kokkeri-Ramme, se api() i p1_core.js) bliver cookien PARTITIONERET (CHIPS):
+ * SameSite=None, men kun gyldig under det site, der viser iframen. En fremmed
+ * side, der rammer Kokkeri, er sin egen partition og har ingen session - saa
+ * CSRF-barrieren er den samme som foer. Uden https giver det ingen mening
+ * (SameSite=None kraever Secure), og saa bruges den almindelige cookie. */
+function sessionsCookie(vaerdi, maxAge, secure, indlejret) {
+  const dele = [`kokkeri_session=${vaerdi}`, 'HttpOnly', 'Path=/', `Max-Age=${maxAge}`];
+  if (secure && indlejret) dele.push('SameSite=None', 'Secure', 'Partitioned');
+  else dele.push('SameSite=Lax', ...(secure ? ['Secure'] : []));
+  return dele.join('; ');
+}
+function createSession(res, userId, secure, indlejret) {
   const token = crypto.randomBytes(32).toString('hex');
   const exp = new Date(Date.now() + SESSION_DAYS * 864e5).toISOString();
   q.insertSession.run(token, userId, nowIso(), exp);
-  const cookie = [`kokkeri_session=${token}`, 'HttpOnly', 'Path=/', 'SameSite=Lax',
-    `Max-Age=${SESSION_DAYS * 86400}`].concat(secure ? ['Secure'] : []).join('; ');
-  res.setHeader('Set-Cookie', cookie);
+  res.setHeader('Set-Cookie', sessionsCookie(token, SESSION_DAYS * 86400, secure, indlejret));
 }
 function readCookies(req) {
   const out = {};
@@ -303,7 +315,8 @@ function reqContext(req) {
     (req.socket.encrypted ? 'https' : 'http');
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost').split(',')[0].trim();
   const hostname = host.replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
-  return { origin: proto + '://' + host, rpId: hostname, secure: proto === 'https' };
+  return { origin: proto + '://' + host, rpId: hostname, secure: proto === 'https',
+    indlejret: req.headers['x-kokkeri-ramme'] === '1' };
 }
 
 /* simple rate limit for login attempts */
@@ -1893,7 +1906,7 @@ const server = http.createServer(async (req, res) => {
                 { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
       }));
     }
-    if (req.method === 'GET' && /^\/(app\.js|style\.css|sw\.js|icon-\d+\.png|favicon\.ico)$/.test(p)) {
+    if (req.method === 'GET' && /^\/(app\.js|style\.css|glas\.css|sw\.js|icon-\d+\.png|favicon\.ico|fonts\/[a-z0-9-]+\.woff2)$/.test(p)) {
       return serveStatic(res, p === '/favicon.ico' ? 'icon-192.png' : p.slice(1));
     }
     /* sw.js henter ruterne med importScripts - samme fil som serveren bruger */
@@ -2118,7 +2131,7 @@ ${rec.url ? `<p class="foot">Original: <a href="${H(rec.url)}" rel="noopener">${
       if (q.userByName.get(username)) return err(res, 409, 'Brugernavnet er optaget');
       const salt = crypto.randomBytes(16).toString('hex');
       const info = q.insertUser.run(username, salt, hashPassword(body.password, salt), total === 0 ? 1 : 0, nowIso());
-      createSession(res, Number(info.lastInsertRowid), ctx.secure);
+      createSession(res, Number(info.lastInsertRowid), ctx.secure, ctx.indlejret);
       const nu = q.userById.get(Number(info.lastInsertRowid));
       console.log(`[bruger] oprettet: ${username}${total === 0 ? ' (admin)' : ''}`);
       return send(res, 200, { me: meJson(nu), firstUser: total === 0 });
@@ -2131,12 +2144,14 @@ ${rec.url ? `<p class="foot">Original: <a href="${H(rec.url)}" rel="noopener">${
         noteAttempt(key);
         return err(res, 401, 'Forkert brugernavn eller kodeord');
       }
-      createSession(res, usr.id, ctx.secure);
+      createSession(res, usr.id, ctx.secure, ctx.indlejret);
       return send(res, 200, { me: meJson(usr) });
     }
     if (p === '/api/logout' && req.method === 'POST') {
       if (user) q.deleteSession.run(user._token);
-      res.setHeader('Set-Cookie', 'kokkeri_session=; Path=/; Max-Age=0');
+      /* begge slags: en partitioneret cookie slettes kun af en sletning, der
+       * ogsaa er partitioneret */
+      res.setHeader('Set-Cookie', [sessionsCookie('', 0, ctx.secure, false), sessionsCookie('', 0, ctx.secure, true)]);
       return send(res, 200, { ok: true });
     }
 
@@ -2166,7 +2181,7 @@ ${rec.url ? `<p class="foot">Original: <a href="${H(rec.url)}" rel="noopener">${
       q.updateCounter.run(ad.counter, cred.id);
       const usr = q.userById.get(cred.user_id);
       if (!usr) return err(res, 401, 'Brugeren findes ikke længere');
-      createSession(res, usr.id, ctx.secure);
+      createSession(res, usr.id, ctx.secure, ctx.indlejret);
       return send(res, 200, { me: meJson(usr) });
     }
 
