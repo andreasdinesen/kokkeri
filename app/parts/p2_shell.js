@@ -407,6 +407,28 @@ function showLogin() {
   $('#passkeyBtn').onclick = passkeyLogin;
   $('#showRegister').onclick = e => { e.preventDefault(); $('#loginForm').hidden = true; $('#registerForm').hidden = false; };
   $('#showLogin').onclick = e => { e.preventDefault(); $('#loginForm').hidden = false; $('#registerForm').hidden = true; };
+  $('#showRecover').onclick = e => {
+    e.preventDefault();
+    $('#recUser').value = $('#loginUser').value;
+    $('#loginForm').hidden = true;
+    $('#recoverForm').hidden = false;
+    $($('#recUser').value ? '#recCode' : '#recUser').focus();
+  };
+  $('#recBack').onclick = e => { e.preventDefault(); $('#loginForm').hidden = false; $('#recoverForm').hidden = true; };
+  const doRecover = async () => {
+    if ($('#recPass').value !== $('#recPass2').value) return toast('Kodeordene er ikke ens', true);
+    try {
+      const r = await api('/api/recover', { body: { username: $('#recUser').value, code: $('#recCode').value, password: $('#recPass').value } });
+      S.me = r.me;
+      $('#recCode').value = $('#recPass').value = $('#recPass2').value = '';
+      const n = r.me.recoveryLeft;
+      toast('Nyt kodeord er sat. ' + (n ? `Du har ${n} genoprettelseskode${n === 1 ? '' : 'r'} tilbage`
+        : 'Lav nye genoprettelseskoder under Indstillinger → Konto'));
+      await enterApp();
+    } catch (e) { toast(e.message, true); }
+  };
+  $('#recoverBtn').onclick = doRecover;
+  $('#recPass2').onkeydown = e => { if (e.key === 'Enter') doRecover(); };
   $('#registerBtn').onclick = async () => {
     if ($('#regPass').value !== $('#regPass2').value) return toast('Kodeordene er ikke ens', true);
     try {

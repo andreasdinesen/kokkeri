@@ -75,6 +75,7 @@ SQLite. **Ingen npm-afhængigheder, ingen CDN – alt kører lokalt.**
 - **Kommandopalet**: `Cmd/Ctrl+K` – hop til sider, opskrifter og handlinger.
 - Flere brugere med kodeord + **passkeys** (WebAuthn), admin-brugerstyring,
   mørkt/lyst tema, logo-upload, backup/gendan (JSON + rå .db).
+- **Glemt kodeord** uden mail: engangskoder, du selv gemmer – se nedenfor.
 
 ## Installation (Yggdrasil Panel)
 
@@ -86,6 +87,21 @@ Runen **bærer ikke koden**. Install-scriptet henter den udgivne `vN`-tag fra
 GitHub, og `app/kilde.js` henter selv nyeste udgave, hver gang serveren starter.
 Feltet **Kodeversion** låser til en bestemt udgave (skriv fx `30`) – vejen
 tilbage, hvis en udgivelse er dårlig.
+
+### Glemt kodeord
+
+Kokkeri sender ikke mail. Der er tre veje ind igen:
+
+1. **Genoprettelseskoder:** lav otte koder under **Indstillinger → Konto**, og gem
+   dem uden for Kokkeri. Med en af dem sætter du et nyt kodeord under
+   **Glemt kodeord?** på login-siden. Hver kode virker én gang.
+2. **En administrator** giver dig et nyt kodeord under **Indstillinger → Brugere**.
+3. **Via serveren**, når administratoren selv er låst ude: læg filen
+   `glemt-kodeord.txt` med brugernavnet i ved siden af `kokkeri.db`, og genstart.
+   Serveren sletter filen og skriver en engangskode i loggen. Koden gælder i en
+   time og bruges under **Glemt kodeord?**.
+
+Et nyt kodeord fra vej 1, 2 eller 3 logger brugeren ud på alle andre enheder.
 
 ### Ny udgave (for udvikleren)
 
@@ -121,6 +137,10 @@ genererede filer direkte.
 
 ## Versionshistorik
 
+- **v61**: **Glemt kodeord – uden mail.** Lav otte engangskoder under Indstillinger →
+  Konto, og sæt et nyt kodeord med en af dem under »Glemt kodeord?« på login-siden. Er
+  den eneste administrator låst ude, giver filen `glemt-kodeord.txt` på serveren en
+  engangskode i loggen ved næste genstart.
 - **v60**: **Sidens kilde i URL-feltet.** Indsætter du sidens HTML i URL-feltet, flytter
   Kokkeri den selv over i indsæt-feltet (med linjeskiftene) i stedet for at sende den
   som et kæmpe link (»HTTP 400«). Uden link tages kilde-adressen fra sidens

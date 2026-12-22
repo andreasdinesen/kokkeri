@@ -305,6 +305,16 @@ RENDER.settings = () => {
       <label class="fld"><span>Nyt kodeord</span><input id="pwNew" type="password" autocomplete="new-password"></label>
       <label class="fld"><span>&nbsp;</span><button class="btn" id="pwSave">Skift kodeord</button></label>
     </div>
+    <h3>Genoprettelseskoder</h3>
+    <p class="small muted">Glemmer du kodeordet, kan du sætte et nyt med en af koderne under »Glemt kodeord?«
+      på login-siden. Hver kode virker én gang.</p>
+    <p class="small ${S.me.recoveryLeft ? 'muted' : 'warn'}" id="recStatus">${S.me.recoveryLeft
+      ? `Du har <b>${S.me.recoveryLeft}</b> ubrugt${S.me.recoveryLeft === 1 ? ' kode' : 'e koder'}. Laver du nye, holder de gamle op med at virke.`
+      : '⚠️ Du har ingen koder.'}</p>
+    <div class="formgrid" style="max-width:560px">
+      <label class="fld"><span>Nuværende kodeord</span><input id="recCur" type="password" autocomplete="current-password"></label>
+      <label class="fld"><span>&nbsp;</span><button class="btn" id="recNew">Lav ${S.me.recoveryLeft ? 'nye ' : ''}koder</button></label>
+    </div>
   </div>
   </div>
 
@@ -679,9 +689,45 @@ RENDER.settings_bind = () => {
     } catch (e) { toast(e.message, true); }
   };
 
+  $('#recNew').onclick = async () => {
+    try {
+      const r = await api('/api/recovery-codes', { body: { current: $('#recCur').value } });
+      S.me = r.me;
+      render();
+      visGenoprettelseskoder(r.codes);
+    } catch (e) { toast(e.message, true); }
+  };
+
   tegnAdgang();
   if (S.me.isAdmin) loadAdminUsers();
 };
+
+/* Koderne findes kun her og nu - serveren har kun deres hash. */
+function visGenoprettelseskoder(koder) {
+  const tekst = `Kokkeri – genoprettelseskoder for ${S.me.username}\n${location.origin}\n\n${koder.join('\n')}\n\nHver kode virker én gang.\n`;
+  openModal(`<h2>🛟 Dine genoprettelseskoder</h2>
+    <p>Gem dem et sikkert sted uden for Kokkeri, fx i din kodeordshusker. <b>De vises kun denne ene gang.</b></p>
+    <pre id="recKoder" style="font-size:16px;line-height:1.7;columns:2;user-select:all">${koder.map(esc).join('\n')}</pre>
+    <div class="actions">
+      <button class="btn" id="recHent">⬇️ Hent som fil</button>
+      <button class="btn" id="recKopi">📋 Kopiér</button>
+      <button class="btn primary" id="recLuk">Jeg har gemt dem</button>
+    </div>`, m => {
+    m.querySelector('#recLuk').onclick = closeModal;
+    m.querySelector('#recKopi').onclick = async () => {
+      /* clipboard findes ikke over http */
+      try { await navigator.clipboard.writeText(tekst); toast('Koderne er kopieret'); }
+      catch (e) { toast('Kunne ikke kopiere – markér koderne, eller hent dem som fil', true); }
+    };
+    m.querySelector('#recHent').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([tekst], { type: 'text/plain;charset=utf-8' }));
+      a.download = 'kokkeri-genoprettelseskoder.txt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    };
+  });
+}
 
 async function loadAdminUsers() {
   const host = $('#adminUsers');

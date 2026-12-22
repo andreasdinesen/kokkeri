@@ -118,6 +118,8 @@ CREATE TABLE IF NOT EXISTS oauth_refresh (
 );
 `);
 
+const gendan = require('./gendan.js').opret(db);   // glemt kodeord - se app/gendan.js
+
 const q = {
   userByName: db.prepare('SELECT * FROM users WHERE lower(username) = lower(?)'),
   userById: db.prepare('SELECT * FROM users WHERE id = ?'),
@@ -556,7 +558,7 @@ function sanitizeItem(it) {
 }
 function meJson(u) {
   return {
-    id: u.id, username: u.username, isAdmin: !!u.is_admin,
+    id: u.id, username: u.username, isAdmin: !!u.is_admin, recoveryLeft: gendan.tilbage(u.id),
     passkeys: q.credsByUser.all(u.id).map(c => ({ id: c.id, label: c.label || 'Passkey', created: c.created_at }))
   };
 }
@@ -2134,6 +2136,25 @@ ${rec.url ? `<p class="foot">Original: <a href="${H(rec.url)}" rel="noopener">${
       createSession(res, usr.id, ctx.secure);
       return send(res, 200, { me: meJson(usr) });
     }
+    /* Glemt kodeord: engangskode + nyt kodeord. Samme svar, uanset om brugeren findes. */
+    if (p === '/api/recover' && req.method === 'POST') {
+      const navn = String(body.username || '').trim();
+      const key = 'gendan|' + (req.socket.remoteAddress || '') + '|' + navn.toLowerCase();
+      if (rateLimited(key)) return err(res, 429, 'For mange forsøg – prøv igen om et kvarter');
+      /* FOER koden bruges, ellers koster et for kort kodeord en engangskode */
+      if (!validPassword(body.password)) return err(res, 400, 'Nyt kodeord skal være mindst 8 tegn');
+      const usr = q.userByName.get(navn);
+      if (!usr || !gendan.brugKode(usr.id, body.code)) {
+        noteAttempt(key);
+        return err(res, 401, 'Brugernavn og kode passer ikke sammen, eller koden er brugt eller udløbet');
+      }
+      const salt = crypto.randomBytes(16).toString('hex');
+      q.setPassword.run(salt, hashPassword(body.password, salt), usr.id);
+      q.deleteUserSessions.run(usr.id);
+      createSession(res, usr.id, ctx.secure);
+      console.log(`[bruger] ${usr.username} satte nyt kodeord med en genoprettelseskode`);
+      return send(res, 200, { me: meJson(usr) });
+    }
     if (p === '/api/logout' && req.method === 'POST') {
       if (user) q.deleteSession.run(user._token);
       res.setHeader('Set-Cookie', 'kokkeri_session=; Path=/; Max-Age=0');
@@ -2181,6 +2202,19 @@ ${rec.url ? `<p class="foot">Original: <a href="${H(rec.url)}" rel="noopener">${
       const salt = crypto.randomBytes(16).toString('hex');
       q.setPassword.run(salt, hashPassword(body.password, salt), user.id);
       return send(res, 200, { ok: true });
+    }
+
+    /* Nye genoprettelseskoder. Kraever kodeordet: en aaben fane maa ikke kunne
+     * laves om til varig adgang. Koderne vises kun i dette ene svar. */
+    if (p === '/api/recovery-codes' && req.method === 'POST') {
+      const key = 'koder|' + user.id;
+      if (rateLimited(key)) return err(res, 429, 'For mange forsøg – prøv igen om et kvarter');
+      if (!verifyPassword(user, String(body.current || ''))) {
+        noteAttempt(key);
+        return err(res, 401, 'Kodeordet er forkert');
+      }
+      const codes = gendan.nyeKoder(user.id);
+      return send(res, 200, { codes, me: meJson(user) });
     }
 
     /* webauthn registrering */
@@ -3139,6 +3173,7 @@ ${rec.url ? `<p class="foot">Original: <a href="${H(rec.url)}" rel="noopener">${
           q.deleteUserSessions.run(targetId);
           q.deleteUserCreds.run(targetId);
           q.samtaleSletBruger.run(targetId);
+          gendan.sletBruger(targetId);
           q.deleteUser.run(targetId);
           console.log(`[admin] ${user.username} slettede brugeren ${target.username}`);
           return send(res, 200, { ok: true });
@@ -3160,6 +3195,8 @@ setInterval(() => {
   try { q.purgeTokens.run(nowSec()); } catch (e) {}
   try { q.purgeClients.run(nowSec() - 7 * 86400); } catch (e) {}
 }, 6 * 3600e3).unref();
+
+gendan.noedudgang(DATA_DIR, t => console.log(t));
 
 server.listen(BIND_PORT, () => {
   console.log(`${APP_NAME}: Kokkeri lytter på port ${BIND_PORT} (data: ${DB_PATH})`);
