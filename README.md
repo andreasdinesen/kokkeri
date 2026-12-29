@@ -42,6 +42,11 @@ SQLite. **Ingen npm-afhængigheder, ingen CDN – alt kører lokalt.**
   dagen, hvis du sidder med en telefon), sæt »Rester« ind med to klik, fjern
   et måltid med ét — og byt en ret ud uden at lægge den ind forfra.
   AI'en kan foreslå en hel uges madplan ud fra dine egne opskrifter.
+- **Menuer** 🥂: saml flere opskrifter til én aften – fx nytårsaften – fordelt på
+  velkomst, forret, hovedret, dessert osv., med vin og retter uden opskrift.
+  Mængderne regnes om til antallet af gæster, og alle retterne får én fælles
+  indkøbsliste, hvor ens varer er lagt sammen. Lav menuen direkte af en dag på
+  madplanen, læg den på madplanen, eller print den som menukort.
 - **Indkøbsliste**: tilføj en hel opskrift (skaleret) eller hele ugens madplan
   med ét klik, grupperet pr. opskrift, afkrydsning, print. Send den videre til
   Home Assistant, Todoist eller doda med ét klik.
@@ -137,6 +142,11 @@ genererede filer direkte.
 
 ## Versionshistorik
 
+- **v62**: **Menuer** 🥂 – et nyt menupunkt, der samler flere opskrifter til én aften, fx
+  nytårsaften: retter fordelt på forret, hovedret, dessert osv., vin, menukort til print og
+  én fælles indkøbsliste til antallet af gæster. Kan laves direkte af en dag på madplanen.
+  Rettet: mængder over 1000 skrives uden tusindpunktum – »1.600 g« blev læst som 1,6 g, når
+  ens varer blev lagt sammen.
 - **v61**: **Glemt kodeord – uden mail.** Lav otte engangskoder under Indstillinger →
   Konto, og sæt et nyt kodeord med en af dem under »Glemt kodeord?« på login-siden. Er
   den eneste administrator låst ude, giver filen `glemt-kodeord.txt` på serveren en

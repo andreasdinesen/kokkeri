@@ -376,6 +376,41 @@ label.chk { display: flex; align-items: center; gap: 8px; font-size: 14px; color
 /* naar en ret er valgt, byder dagene sig til */
 .dayadd.arm { border-style: solid; border-color: var(--accent); color: var(--accent); font-weight: 600; }
 
+.daymenu {
+  border: 0; background: none; color: var(--muted); font: inherit; font-size: 12.5px;
+  padding: 4px; margin-top: auto; cursor: pointer;
+}
+.daymenu:hover { color: var(--text); text-decoration: underline; }
+.daymenu + .dayadd { margin-top: 0; }
+
+/* ---------- menuer (flere retter til én anledning) ---------- */
+.menugrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 16px 0; }
+.menukort {
+  display: flex; flex-direction: column; overflow: hidden; color: var(--text); text-decoration: none;
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+}
+.menukort:hover { border-color: var(--muted); }
+.menubilleder { display: flex; height: 120px; gap: 2px; background: var(--card2); }
+.menubilleder img { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
+.menubilleder .tom { margin: auto; font-size: 34px; }
+.menukorttekst { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; }
+.menusider { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.menudel { margin: 18px 0 4px; }
+.menuret { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.menuret img, .menuret .noimg { width: 72px; height: 54px; border-radius: 8px; object-fit: cover; flex: none; }
+.menuret .noimg { display: flex; align-items: center; justify-content: center; background: var(--card2); font-size: 22px; }
+.menuret .grow { flex: 1; min-width: 0; }
+.menuret .grow a { color: var(--text); }
+.menuret .grow .small { display: block; }
+.menuknapper { display: flex; flex: none; }
+.menuknapper .iconbtn:disabled { opacity: .25; cursor: default; }
+@media (max-width: 1100px) { .menusider { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  .menuret { flex-wrap: wrap; }
+  .menuret .grow { flex: 1 1 60%; }
+  .menuknapper { width: 100%; justify-content: flex-end; }
+}
+
 /* ---------- find en ret (madplan) + opskrift-vaelger ---------- */
 .findpanel {
   background: var(--card); border: 1px solid var(--border);

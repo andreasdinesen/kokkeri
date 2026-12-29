@@ -171,6 +171,8 @@ async function mergeShoppingItems() {
       const p0 = arr[0].p;
       keeper.text = fmtQty(sum) + (p0.unit ? ' ' + p0.unit : '') + ' ' + p0.name;
     }
+    /* er andet end menuens egne varer regnet med, maa menuen ikke laengere erstatte varen */
+    if (!arr.every(x => x.it.menuId === keeper.menuId)) delete keeper.menuId;
     keeper.group = arr.every(x => x.it.group === keeper.group) ? keeper.group : 'Flere opskrifter';
     changed.push(keeper);
     for (const x of arr.slice(1)) { x.it.deleted = true; changed.push(x.it); merged++; }

@@ -81,6 +81,14 @@ await proev('en opskrift har sin egen adresse - og id\'et beholder store bogstav
   skal(ruter.stiForSide('recipeDetail', '../x'), null, 'ugyldigt id giver ingen sti');
 });
 
+await proev('en menu har sin egen adresse', () => {
+  const sti = ruter.stiForSide('menuDetail', 'AbC123xyz');
+  skal(sti, '/menu/AbC123xyz', 'stien');
+  skal(ruter.ruteForSti(sti), { side: 'menuDetail', arg: 'AbC123xyz' }, 'tilbage');
+  skal(ruter.ruteForSti('/menu'), { side: 'menus', arg: null }, 'uden id');
+  skal(ruter.ruteForSti('/menu/a%2Fb-c-d-e'), null, 'ugyldigt id');
+});
+
 await proev('to sider deler aldrig adresse, og forsiden er Overblik', () => {
   skal(new Set(ruter.SIDER.map(s => s[1])).size, ruter.SIDER.length, 'unikke adresser');
   for (const s of ['/', '', '/index.html']) skal(ruter.ruteForSti(s), { side: 'dash', arg: null }, s);

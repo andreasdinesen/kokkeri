@@ -127,7 +127,7 @@ await proev('ren tekst: laesbar - ingen base64, ingen HTML', () => {
 await proev('skaleringen foelger siden (8 portioner = dobbelt)', () => {
   const { api } = verden();
   const { html, tekst } = api.opskriftSomRigTekst(OPSKRIFT, 2, '');
-  if (!html.includes('<li>1.000 g hakket oksekød</li>')) {
+  if (!html.includes('<li>1000 g hakket oksekød</li>')) {
     throw new Error('ikke skaleret: ' + html.match(/<li>[^<]*oksekød<\/li>/));
   }
   if (!tekst.includes('8 portioner')) throw new Error('portionerne er ikke skaleret');

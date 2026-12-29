@@ -787,6 +787,7 @@ const WIPE_KINDS = [
   { kind: 'recipe', navn: 'Opskrifter', ico: '📖' },
   { kind: 'planEntry', navn: 'Madplan', ico: '📅' },
   { kind: 'menu', navn: 'Madplan-skabeloner', ico: '📋' },
+  { kind: 'festmenu', navn: 'Menuer', ico: '🥂' },
   { kind: 'shopItem', navn: 'Indkøbsliste', ico: '🛒' },
   { kind: 'pantryItem', navn: 'Forråd', ico: '🏺' },
   { kind: 'crawlSeen', navn: 'Hentede sider (huskes ved masse-import)', ico: '📚' }

@@ -23,6 +23,7 @@
     ['dash',      'overblik',      ['dash', 'forside', 'start']],
     ['recipes',   'opskrifter',    ['recipes', 'opskrift']],
     ['plan',      'madplan',       ['plan', 'mealplan', 'madplaner']],
+    ['menus',     'menuer',        ['menus', 'menu', 'selskab', 'selskaber']],
     ['shopping',  'indkoebsliste', ['shopping', 'indkoeb', 'forraad', 'spisekammer']],
     ['timers',    'timere',        ['timers', 'timer']],
     ['assistant', 'assistent',     ['assistant', 'ai', 'ai-assistent']],
@@ -34,6 +35,7 @@
    * Fanerne staar ogsaa i SETTINGS_FANER (p9_settings.js) - tests/ruter
    * holder de to lister i trit. */
   const OPSKRIFT = 'opskrift';
+  const MENU = 'menu';            // /menu/<id> - én menu til en anledning
   const FANER = ['app', 'integrationer', 'data', 'konto', 'brugere'];
   /* samme form som serverens item-id (server.js: cleanItem) */
   const ID_RE = /^[0-9a-zA-Z-]{6,64}$/;
@@ -71,6 +73,10 @@
       const id = afkod(led[1]);
       return ID_RE.test(id) ? { side: 'recipeDetail', arg: id } : null;
     }
+    if (foerste === MENU) {
+      const id = afkod(led[1]);
+      return ID_RE.test(id) ? { side: 'menuDetail', arg: id } : null;
+    }
     if (OPSLAG[foerste] === 'settings') {
       const fane = fold(led[1]);
       return FANER.includes(fane) ? { side: 'settings', arg: fane } : null;
@@ -87,6 +93,9 @@
   function stiForSide(side, arg) {
     if (side === 'recipeDetail') {
       return ID_RE.test(String(arg || '')) ? '/' + OPSKRIFT + '/' + encodeURIComponent(arg) : null;
+    }
+    if (side === 'menuDetail') {
+      return ID_RE.test(String(arg || '')) ? '/' + MENU + '/' + encodeURIComponent(arg) : null;
     }
     for (const [id, sti] of SIDER) {
       if (id !== side) continue;

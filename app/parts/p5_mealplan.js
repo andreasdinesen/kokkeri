@@ -215,6 +215,7 @@ RENDER.plan = () => {
             ${hutiPlanMaerke(e)}
           </div>`;
         }).join('')}
+        ${madplanRetter(d).length > 1 ? `<button class="daymenu" data-dagmenu="${d}">🥂 ${K('festmenu').some(m => m.date === d) ? 'Se menuen' : 'Lav menu'}</button>` : ''}
         <button class="dayadd${S.planArm ? ' arm' : ''}" data-date="${d}">${S.planArm ? '⬇ Læg her' : '+ tilføj'}</button>
       </div>`).join('')}
   </div>
@@ -270,6 +271,7 @@ RENDER.plan_bind = () => {
     ev.stopPropagation();          // ellers aabner kortet bagved ogsaa
     fjernPlanEntry(b.dataset.del);
   });
+  $$('[data-dagmenu]').forEach(b => b.onclick = () => menuForDag(b.dataset.dagmenu));
   $$('.dayadd').forEach(b => b.onclick = () => {
     if (S.planArm) return laegPaaDag(b.dataset.date, S.planArm, planSlot());
     planEntryModal(null, { date: b.dataset.date, slot: planSlot() });

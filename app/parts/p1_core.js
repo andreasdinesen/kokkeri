@@ -2,7 +2,7 @@
 /* Kokkeri frontend – vanilla JS, ingen frameworks.
  * Samlet af build-dele (app/parts/p*.js -> public/app.js). */
 
-const APP_VERSION = 61;
+const APP_VERSION = 62;
 
 /* localStorage kan kaste (privat vindue, blokerede cookies) - preferencer maa
  * aldrig kunne vaelte appen. */
@@ -223,7 +223,8 @@ function parseQty(s) {
 }
 function fmtQty(n) {
   const r = Math.round(n * 100) / 100;
-  return r.toLocaleString('da-DK', { maximumFractionDigits: 2 });
+  /* uden tusindpunktum: parseQty laeser "1.600 g" som 1,6 g, naar varen laegges sammen */
+  return r.toLocaleString('da-DK', { maximumFractionDigits: 2, useGrouping: false });
 }
 function scaleIngredient(line, factor) {
   if (!factor || factor === 1) return line;

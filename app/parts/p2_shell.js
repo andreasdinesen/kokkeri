@@ -3,6 +3,7 @@ const VIEWS = [
   { id: 'dash',      ico: '📊', label: 'Overblik' },
   { id: 'recipes',   ico: '📖', label: 'Opskrifter' },
   { id: 'plan',      ico: '📅', label: 'Madplan' },
+  { id: 'menus',     ico: '🥂', label: 'Menuer' },
   { id: 'shopping',  ico: '🛒', label: 'Indkøbsliste' },
   { id: 'timers',    ico: '⏱️', label: 'Timere' },
   { id: 'assistant', ico: '✨', label: 'AI-assistent' },
@@ -98,7 +99,8 @@ const { ruteForSti, stiForSide } = kokkeriRuter;
 function synkAdresse(erstat) {
   const sti = stiForSide(S.view, S.viewArg);
   if (!sti) return;
-  const r = S.view === 'recipeDetail' ? recipeById(S.viewArg) : null;
+  const r = S.view === 'recipeDetail' ? recipeById(S.viewArg)
+    : S.view === 'menuDetail' ? festmenuById(S.viewArg) : null;
   const side = VIEWS.find(v => v.id === S.view);
   document.title = r ? (r.title || 'Opskrift') + ' · Kokkeri'
     : side && side.id !== 'dash' ? side.label + ' · Kokkeri' : 'Kokkeri';
@@ -244,6 +246,7 @@ function paletteItems() {
     { ico: '📋', label: 'Importér fra indsat HTML/noter', hint: 'handling', run: () => { goto('recipes'); importUrlModal(); setTimeout(() => { const d = $('#impPasteBox'); if (d) { d.open = true; $('#impPaste').focus(); } }, 60); } },
     { ico: '📷', label: 'Scan opskrift fra foto/kogebog', hint: 'handling', run: () => { goto('recipes'); scanRecipeModal(); } },
     { ico: '📚', label: 'Masse-import fra et site (bag login)', hint: 'handling', run: () => { goto('recipes'); siteImportModal(); } },
+    { ico: '🥂', label: 'Ny menu til flere retter', hint: 'handling', run: () => { goto('menus'); festmenuModal(null); } },
     { ico: '⏱️', label: 'Ny timer', hint: 'handling', run: () => { goto('timers'); newTimerModal(); } },
     { ico: '🛒', label: 'Tilføj til indkøbsliste', hint: 'handling', run: () => { goto('shopping'); setTimeout(() => { const el = $('#shopNew'); if (el) el.focus(); }, 50); } },
     { ico: '📱', label: S.wakeOn ? 'Slå skærmlås fra' : 'Hold skærmen tændt', hint: 'handling', run: () => setWakeLock(!S.wakeOn) },
@@ -252,6 +255,9 @@ function paletteItems() {
     { ico: '🌶️', label: 'Importér Paprika-eksport', hint: 'handling', run: () => { goto('settings'); visSettingsFane('data'); setTimeout(() => { const b = $('#papImport'); if (b) b.scrollIntoView({ block: 'center' }); }, 60); } },
     { ico: '🌗', label: 'Skift tema', hint: 'handling', run: () => $('#themeQuick').click() }
   );
+  for (const m of K('festmenu')) {
+    items.push({ ico: '🥂', label: m.title, hint: 'menu', run: () => goto('menuDetail', m.id) });
+  }
   /* opskrifter kan findes direkte fra paletten */
   for (const r of K('recipe')) {
     items.push({ ico: '🍽️', label: r.title || '(uden titel)', hint: 'opskrift', run: () => goto('recipeDetail', r.id) });
