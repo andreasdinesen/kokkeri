@@ -681,8 +681,12 @@ span.dif { padding: 1px 4px; border-radius: 4px; }
    * der er ingen margen-boks at tegne dem i. Papirmargenen laegges i stedet som
    * padding paa selve arket. (Beanledger v19, RUNE-ERFARINGER §4.) */
   @page { margin: 0; }
+  /* min-height: skaermens 100vh maales i Safari efter browserVINDUET, ikke arket -
+   * et vindue hoejere end papiret gav en tom side 2 */
+  html, body { min-height: 0; height: auto; }
   body { background: #fff; color: #000; padding-left: 0; }
-  nav, #navToggle, main, #toast, .modalback, #cookMode { display: none !important; }
+  /* alt andet end arket, ogsaa et aabent AI-panel */
+  body > :not(.printsheet) { display: none !important; }
   .printsheet {
     display: block; color: #000; padding: 14mm 12mm;
     /* uden print-color-adjust dropper browseren baggrundsfarver i udskriften */

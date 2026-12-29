@@ -72,3 +72,7 @@ test('et andet maaltid tæller ikke med', () => {
   assert.equal(byttes(ret('a', '29'), '31', ret('b', '31', 'lunch')), '');
   assert.equal(byttes(ret('a', '29'), '31', ret('b', '31'), ret('c', '29', 'lunch')), 'b');
 });
+test('print: skaermens min-height er slaaet fra (ellers tom side 2 i Safari)', () => {
+  const css = fs.readFileSync(path.resolve(dele, '../public/style.css'), 'utf8');
+  assert.match(stump(css, '@media print {', '.printsheet .plogo'), /html, body \{ min-height: 0;/);
+});

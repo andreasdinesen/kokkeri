@@ -142,6 +142,8 @@ genererede filer direkte.
 
 ## Versionshistorik
 
+- **v64**: **Ingen tom side 2 ved print i Safari.** Den kom, når browservinduet var højere end
+  papiret, og gjaldt al print. Et åbent AI-panel kommer heller ikke længere med på arket.
 - **v63**: **Flyt alle dagens retter** på madplanen: tryk »Flyt alle…« på dagen, eller træk i
   dagens navn. Dagens menu følger med. Rettet: trækker du retter over én ad gangen, bytter de
   kun plads, når der er præcis én ret på hver dag – ellers lægges retten til.
