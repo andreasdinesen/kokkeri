@@ -256,6 +256,11 @@ label.chk { display: flex; align-items: center; gap: 8px; font-size: 14px; color
 /* hurtig kategori-vaelger, kun i "Uden kategori"-visningen */
 .reccard .katpick { width: 100%; margin-top: 8px; font-size: 13px; padding: 5px 8px; }
 .reccard .recfav { position: absolute; }
+.reccard .drinkvalg { margin-top: 8px; width: 100%; }
+/* aftenens drinks: store kort, der kan laeses paa afstand */
+.recgrid.drinksfest { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.drinksfest .reccard .recimg { height: 200px; }
+.drinksfest .reccard .rectitle { font-size: 19px; }
 .stars { color: var(--amber); letter-spacing: 1px; font-size: 12.5px; }
 .stars .off { color: var(--border); }
 .stars.pick { cursor: pointer; font-size: 22px; }

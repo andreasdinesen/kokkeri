@@ -2,7 +2,7 @@
 /* Kokkeri frontend – vanilla JS, ingen frameworks.
  * Samlet af build-dele (app/parts/p*.js -> public/app.js). */
 
-const APP_VERSION = 65;
+const APP_VERSION = 66;
 
 /* localStorage kan kaste (privat vindue, blokerede cookies) - preferencer maa
  * aldrig kunne vaelte appen. */
@@ -322,6 +322,7 @@ function hydrateItems() {
        * kigger i dem, og raavare-panelet kan ikke taelle uden dem. Ellers ville
        * panelet blive staaende paa "Henter …", til brugeren selv roerte noget. */
       const f = S.recFilter || {};
+      if (S.view === 'drinks' && S.drinksQ) render();
       if (S.view === 'recipes' && (f.q || S.raaOpen || (f.raavarer || []).length)) render();
     } catch (e) {
       /* ikke kritisk: ensureFull() henter den enkelte opskrift ved behov */

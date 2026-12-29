@@ -47,6 +47,10 @@ SQLite. **Ingen npm-afhængigheder, ingen CDN – alt kører lokalt.**
   Mængderne regnes om til antallet af gæster, og alle retterne får én fælles
   indkøbsliste, hvor ens varer er lagt sammen. Lav menuen direkte af en dag på
   madplanen, læg den på madplanen, eller print den som menukort.
+- **Drinks** 🍸: en side med kun drinks – opskrifter i kategorien Drikkevarer eller
+  med tagget »drink« eller »cocktail«. Til en fest udvælger du dem, I kan lave, og
+  trykker *Vis kun de udvalgte*, så resten er væk fra siden. Udvalget er fælles, så
+  du kan vælge på telefonen og vise det på en tablet.
 - **Indkøbsliste**: tilføj en hel opskrift (skaleret) eller hele ugens madplan
   med ét klik, grupperet pr. opskrift, afkrydsning, print. Send den videre til
   Home Assistant, Todoist eller doda med ét klik.
@@ -142,6 +146,8 @@ genererede filer direkte.
 
 ## Versionshistorik
 
+- **v66**: **Drinks** 🍸 – et nyt menupunkt, der kun viser drinks. Udvælg nogle af dem til en fest,
+  og vis kun de udvalgte.
 - **v65**: **Vin og champagne kommer fra huti** i stedet for Cellarius: vinfeltet på madplanen og i
   menuer, 🍷 Vinforslag og assistenten. Bruger den huti-forbindelse, du har i forvejen – ingen ekstra
   nøgle – og kræver huti v61. Kortet Cellarius er væk fra Indstillinger.

@@ -4,6 +4,7 @@ const VIEWS = [
   { id: 'recipes',   ico: '📖', label: 'Opskrifter' },
   { id: 'plan',      ico: '📅', label: 'Madplan' },
   { id: 'menus',     ico: '🥂', label: 'Menuer' },
+  { id: 'drinks',    ico: '🍸', label: 'Drinks' },
   { id: 'shopping',  ico: '🛒', label: 'Indkøbsliste' },
   { id: 'timers',    ico: '⏱️', label: 'Timere' },
   { id: 'assistant', ico: '✨', label: 'AI-assistent' },

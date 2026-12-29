@@ -42,7 +42,7 @@ async function bindStarPickers() {
   });
 }
 
-function recipeCardHtml(r, medKatVaelger) {
+function recipeCardHtml(r, medKatVaelger, knap) {
   const time = recipeTotalMin(r);
   /* Bogen vises kun, naar man sorterer eller filtrerer paa den - ellers fylder
    * den paa hvert eneste kort */
@@ -51,7 +51,7 @@ function recipeCardHtml(r, medKatVaelger) {
   const cats = app().categories || [];
   const src = imageSrcOrRemote(r);
   return `<div class="reccard" data-rec="${r.id}">
-    <div class="recimg">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '🍽️'}</div>
+    <div class="recimg">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : erDrink(r) ? '🍸' : '🍽️'}</div>
     <div class="recbody">
       <div class="rectitle">${r.favorite ? '⭐ ' : ''}${r.toTry ? '🔖 ' : ''}${r.shareToken ? '🔗 ' : ''}${esc(r.title || '(uden titel)')}</div>
       <div class="recmeta">
@@ -64,11 +64,15 @@ function recipeCardHtml(r, medKatVaelger) {
         <option value="">Vælg kategori …</option>
         ${cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
       </select>` : ''}
+      ${knap || ''}
     </div>
   </div>`;
 }
 function bindRecipeCards() {
-  $$('.reccard[data-rec]').forEach(c => c.onclick = () => goto('recipeDetail', c.dataset.rec));
+  $$('.reccard[data-rec]').forEach(c => c.onclick = () => {
+    S.detailFra = { id: c.dataset.rec, view: S.view };   // tilbage-linket
+    goto('recipeDetail', c.dataset.rec);
+  });
 }
 
 /* ---------------- filter-panelet ----------------
@@ -438,6 +442,10 @@ function instructionsHtml(r) {
   return out || (open ? '' : '<li class="muted">Ingen fremgangsmåde</li>');
 }
 
+/* aabnet fra Drinks: tilbage til den side - ellers staar festens gaester pludselig
+ * i hele opskriftslisten */
+const fraDrinks = id => !!(S.detailFra && S.detailFra.id === id && S.detailFra.view === 'drinks');
+
 RENDER.recipeDetail = () => {
   const r = recipeById(S.viewArg);
   if (!r) { S.view = 'recipes'; S.viewArg = null; return RENDER.recipes(); }
@@ -449,7 +457,7 @@ RENDER.recipeDetail = () => {
   const factor = S.detailServings / base;
 
   return `<div class="toprow"><div class="grow">
-      <p class="small" style="margin:0 0 6px"><a href="#" id="backToList">← Opskrifter</a></p>
+      <p class="small" style="margin:0 0 6px"><a href="#" id="backToList">← ${fraDrinks(r.id) ? 'Drinks' : 'Opskrifter'}</a></p>
       <h1>${esc(r.title)}</h1>
       <p class="sub">${r.category ? esc(r.category) + ' · ' : ''}${(r.tags || []).map(t => `<span class="chip">${esc(t)}</span>`).join(' ')}</p>
     </div>
@@ -508,7 +516,7 @@ RENDER.recipeDetail = () => {
 RENDER.recipeDetail_bind = () => {
   const r = recipeById(S.viewArg);
   if (!r || r.partial) return;             // venter stadig paa resten af opskriften
-  $('#backToList').onclick = e => { e.preventDefault(); S.detailServings = null; goto('recipes'); };
+  $('#backToList').onclick = e => { e.preventDefault(); S.detailServings = null; goto(fraDrinks(r.id) ? 'drinks' : 'recipes'); };
   $('#editBtn').onclick = () => recipeModal(r);
   const orig = $('#origBtn');
   if (orig) orig.onclick = () => originalModal(r);

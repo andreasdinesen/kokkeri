@@ -24,6 +24,7 @@
     ['recipes',   'opskrifter',    ['recipes', 'opskrift']],
     ['plan',      'madplan',       ['plan', 'mealplan', 'madplaner']],
     ['menus',     'menuer',        ['menus', 'menu', 'selskab', 'selskaber']],
+    ['drinks',    'drinks',        ['drink', 'cocktail', 'cocktails', 'bar']],
     ['shopping',  'indkoebsliste', ['shopping', 'indkoeb', 'forraad', 'spisekammer']],
     ['timers',    'timere',        ['timers', 'timer']],
     ['assistant', 'assistent',     ['assistant', 'ai', 'ai-assistent']],

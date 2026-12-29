@@ -37,6 +37,7 @@ const KINDS = new Set([
   'shopItem',   // indkøbsliste-linje (tekst, evt. opskrift-reference, afdeling, afkrydset)
   'menu',       // gemt madplan-skabelon (ugedag+slot+opskrift pr. linje)
   'festmenu',   // menu til en anledning: flere retter + fælles indkøbsliste
+  'drinksvalg', // de drinks, der er udvalgt til festen (ét fælles item)
   'pantryItem', // forråd (vare man har hjemme, evt. udløbsdato)
   'crawlSeen'   // side der ER hentet, men ikke havde en opskrift (springes over næste gang)
 ]);
