@@ -114,7 +114,7 @@
 /* Kokkeri frontend – vanilla JS, ingen frameworks.
  * Samlet af build-dele (app/parts/p*.js -> public/app.js). */
 
-const APP_VERSION = 64;
+const APP_VERSION = 65;
 
 /* localStorage kan kaste (privat vindue, blokerede cookies) - preferencer maa
  * aldrig kunne vaelte appen. */
@@ -2147,7 +2147,7 @@ RENDER.recipeDetail = () => {
     <button class="btn small" id="shareBtn">${r.shareToken ? '🔗 Deles – vis link' : '🔗 Del med et link'}</button>
     <button class="btn small" id="copyRichBtn" title="Til en mail, Word, Pages eller OneNote – med billede. Apple Notes tager kun teksten.">📋 Kopiér opskriften</button>
     ${S.settings.aiKeySet ? `<button class="btn small" id="nutriBtn">🥗 ${r.nutrition ? 'Genberegn ernæring' : 'Estimér ernæring'} (AI)</button>` : ''}
-    ${S.settings.cellariusSet ? '<button class="btn small" id="wineBtn" title="Forslag fra din vinkælder i Cellarius">🍷 Vinforslag</button>' : ''}
+    ${S.settings.hutiSet && S.settings.aiKeySet ? '<button class="btn small" id="wineBtn" title="Forslag blandt vin og champagne i huti">🍷 Vinforslag</button>' : ''}
     ${hasImperial(r) ? '<button class="btn small" id="metricBtn">🌍 Omregn til metrisk (cups → dl …)</button>' : ''}
   </div>
 
@@ -2223,38 +2223,32 @@ RENDER.recipeDetail_bind = () => {
   bindInlineTimers(r.title);
 };
 
-/* ---------------- vinforslag fra Cellarius ----------------
- * Serveren slaar opskriften op og sender kun retten (titel, kategori,
- * ingrediensnavne) til Cellarius' egen madparring. Svaret er flasker, der
- * ligger i kaelderen nu. Etiketterne er Cellarius' egne koder - samme ord som
- * i Cellarius, saa "Læst som" betyder det samme begge steder. */
+/* ---------------- vinforslag (v65: vin og champagne i huti) ----------------
+ * Serveren slaar opskriften op og lader AI'en vaelge blandt flaskerne i huti.
+ * Koderne oversaettes her. */
 const VIN_MAD = { beef: 'okse', lamb: 'lam', game: 'vildt', pork: 'svin', veal: 'kalv', poultry: 'fjerkræ',
   cured_meat: 'pålæg', rich_fish: 'fed fisk', lean_fish: 'hvid fisk', shellfish: 'skaldyr', pasta: 'pasta',
   mushrooms: 'svampe', vegetarian: 'grønt', spicy: 'stærkt', soft_cheese: 'blød ost', hard_cheese: 'lagret ost',
   blue_cheese: 'blåskimmel', goat_cheese: 'gedeost', appetizer: 'snacks', sweet_dessert: 'dessert',
   fruit_dessert: 'frugtdessert', chocolate: 'chokolade' };
-const VIN_GRUND = { food_match: 'passer til retten', by_colour: 'gættet ud fra farven', body_fits: 'fylden passer',
-  easy_to_reach: 'lige ved hånden', hard_to_reach: 'svær at nå',
-  in_window: 'i sit drikkevindue', drink_soon: 'bør drikkes snart', too_young: 'stadig for ung' };
+const VIN_GRUND = { in_window: 'i sit drikkevindue', drink_soon: 'bør drikkes snart', too_young: 'stadig for ung' };
 function wineModal(r) {
   const vis = (indhold) => openModal(`<h2>🍷 Vin til "${esc(r.title)}"</h2>${indhold}
     <div class="rowflex" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="wineClose">Luk</button></div>`,
   m => { m.querySelector('#wineClose').onclick = closeModal; });
   vis('<p class="muted">Spørger vinkælderen …</p>');
-  api('/api/cellarius/pairings', { body: { recipeId: r.id, limit: 4 } }).then(d => {
+  api('/api/vin/forslag', { body: { recipeId: r.id, limit: 4 } }).then(d => {
     if (!$('#wineClose')) return;          // vinduet er lukket i mellemtiden
     const laest = d.foods.map(f => VIN_MAD[f] || f).join(', ');
     let html = '';
-    const ai = d.source === 'ai';
     if (d.empty) {
-      html = '<p>Der ligger ingen flasker i kælderen endnu.</p>';
+      html = '<p>Der er ingen vin eller champagne i huti endnu.</p>';
     } else if (!d.foods.length && !d.suggestions.length) {
-      html = '<p>Cellarius kunne ikke læse retten. Prøv at give opskriften en kategori, eller nævn hovedingrediensen i titlen.</p>';
+      html = '<p>AI’en kunne ikke læse retten. Prøv at give opskriften en kategori, eller nævn hovedingrediensen i titlen.</p>';
     } else {
       if (d.foods.length) html = `<p class="small muted">Læst som: ${esc(laest)}</p>`;
-      html += !d.suggestions.length ? '<p>Intet i kælderen passer til den ret lige nu.</p>'
+      html += !d.suggestions.length ? '<p>Ingen af flaskerne i huti passer til den ret lige nu.</p>'
         : '<ol class="winelist">' + d.suggestions.map(v => {
-            /* v52: flaskelisten har pladserne med, saa ogsaa AI-reserven viser dem */
             const om = [v.places.length ? v.places.slice(0, 2).join(', ') : 'mangler plads',
               v.bottles === 1 ? 'sidste flaske' : v.bottles + ' flasker',
               ...v.reasons.map(g => VIN_GRUND[g] || g)].filter(Boolean).map(esc).join(' · ');
@@ -2264,8 +2258,8 @@ function wineModal(r) {
             <div class="small muted">${om}</div>
           </li>`; }).join('') + '</ol>';
     }
-    if (ai && !d.empty) html += '<p class="small muted">Valgt af Kokkeris AI ud fra flaskerne i kælderen – Cellarius giver ikke selv forslag til en nøgle.</p>';
-    html += `<p class="small"><a href="${esc(d.cellarUrl)}" target="_blank" rel="noopener">Åbn Cellarius ↗</a></p>`;
+    if (!d.empty) html += '<p class="small muted">Valgt af Kokkeris AI blandt vin og champagne i huti.</p>';
+    html += `<p class="small"><a href="${esc(d.cellarUrl)}" target="_blank" rel="noopener">Åbn flaskerne i huti ↗</a></p>`;
     vis(html);
   }).catch(e => { if ($('#wineClose')) vis(`<p class="warn">${esc(e.message)}</p>`); });
 }
@@ -4392,8 +4386,8 @@ async function planQuickView(entry) {
   }, true);
 }
 
-/* Vinfeltet paa madplanen soeger i Cellarius-kaelderen (v57). Listen hentes højst
- * én gang hvert 5. minut; fritekst virker stadig, og svarer Cellarius ikke, er
+/* Vinfeltet paa madplanen soeger i vin og champagne fra huti (v57, huti fra v65). Listen hentes højst
+ * én gang hvert 5. minut; fritekst virker stadig, og svarer huti ikke, er
  * feltet bare et tekstfelt som foer. */
 const VIN_FARVE = { red: '🔴', white: '🟡', rose: '🌸', sparkling: '🫧', sweet: '🍯', fortified: '🟤' };
 const VIN_VINDUE = { too_young: 'for ung', in_window: 'klar', drink_soon: 'drik snart' };
@@ -4401,7 +4395,7 @@ const vinNavn = v => [v.producer, v.name, v.vintage].filter(Boolean).join(' ');
 function hentVinKaelder() {
   const c = S.vinKaelder;
   if (c && Date.now() - c.t < 300000) return c.p;
-  const p = api('/api/cellarius/kaelder').then(d => d.wines || []);
+  const p = api('/api/vin/kaelder').then(d => d.wines || []);
   S.vinKaelder = { t: Date.now(), p };
   p.catch(() => { S.vinKaelder = null; });
   return p;
@@ -4412,16 +4406,16 @@ function vinVaelger(inp, liste) {
     if (!vine || document.activeElement !== inp) return;
     const ord = normName(inp.value).split(' ').filter(Boolean);
     vist = vine.filter(v => {
-      const t = normName([vinNavn(v), v.region, v.country].join(' '));
+      const t = normName([vinNavn(v), v.region, v.country, v.grapes, v.type === 'champagne' ? 'champagne' : 'vin'].join(' '));
       return ord.every(o => t.includes(o));
     }).slice(0, 50);
     sel = Math.min(sel, vist.length - 1);
     liste.hidden = false;
     liste.innerHTML = vist.length ? vist.map((v, i) => `<div class="vinitem${i === sel ? ' sel' : ''}" data-i="${i}">
-        <span>${VIN_FARVE[v.colour] || '🍷'}</span><span class="grow">${esc(vinNavn(v))}</span>
+        <span>${v.type === 'champagne' ? '🍾' : VIN_FARVE[v.colour] || '🍷'}</span><span class="grow">${esc(vinNavn(v))}</span>
         <span class="hint">${esc([v.bottles === 1 ? '1 fl.' : v.bottles + ' fl.', VIN_VINDUE[v.window] || '', v.places[0] || ''].filter(Boolean).join(' · '))}</span>
       </div>`).join('')
-      : `<div class="vintom">${vine.length ? 'Ingen vin i kælderen passer – teksten gemmes som den er' : 'Vinkælderen er tom'}</div>`;
+      : `<div class="vintom">${vine.length ? 'Ingen vin i huti passer – teksten gemmes som den er' : 'Der er ingen vin eller champagne i huti endnu'}</div>`;
     const s = liste.querySelector('.sel');
     if (s) s.scrollIntoView({ block: 'nearest' });
   };
@@ -4434,9 +4428,9 @@ function vinVaelger(inp, liste) {
   inp.addEventListener('focus', async () => {
     if (vine) return vis();
     liste.hidden = false;
-    liste.innerHTML = '<div class="vintom">Henter vinkælderen …</div>';
+    liste.innerHTML = '<div class="vintom">Henter vinene fra huti …</div>';
     try { vine = await hentVinKaelder(); vis(); }
-    catch (e) { liste.innerHTML = `<div class="vintom">Cellarius svarer ikke (${esc(e.message)}) – skriv vinen selv</div>`; }
+    catch (e) { liste.innerHTML = `<div class="vintom">${esc(e.message)} – skriv vinen selv</div>`; }
   });
   inp.addEventListener('input', () => { sel = -1; vis(); });
   inp.addEventListener('click', () => { if (liste.hidden) vis(); });   // efter et valg har feltet stadig fokus
@@ -4491,8 +4485,8 @@ function planEntryModal(entry, prefill) {
     </div>
     <label class="fld"><span>🍷 Vin til retten (valgfrit)</span>
       <input id="pmWine" value="${esc(d.wine || '')}" maxlength="120" autocomplete="off"
-        placeholder="${S.settings.cellariusSet ? 'Søg i vinkælderen – eller skriv selv' : 'fx Terre del Barolo Barolo 2020'}"></label>
-    ${S.settings.cellariusSet ? '<div id="pmWineList" class="vinvalg" hidden></div>' : ''}
+        placeholder="${S.settings.hutiSet ? 'Søg i vinene fra huti – eller skriv selv' : 'fx Terre del Barolo Barolo 2020'}"></label>
+    ${S.settings.hutiSet ? '<div id="pmWineList" class="vinvalg" hidden></div>' : ''}
     <div class="actions">
       ${isNew ? '' : '<button class="btn danger" id="pmDelete" style="margin-right:auto">Fjern</button>'}
       <button class="btn" id="pmCancel">Annullér</button>
@@ -4514,7 +4508,7 @@ function planEntryModal(entry, prefill) {
       };
       const ryd = m.querySelector('#pmClear');
       if (ryd) ryd.onclick = () => { laes(); d.recipeId = ''; aabn(); };
-      if (S.settings.cellariusSet) vinVaelger(m.querySelector('#pmWine'), m.querySelector('#pmWineList'));
+      if (S.settings.hutiSet) vinVaelger(m.querySelector('#pmWine'), m.querySelector('#pmWineList'));
       m.querySelector('#pmRester').onclick = () => { m.querySelector('#pmText').value = HURTIG_TEKST; };
       if (!isNew) m.querySelector('#pmDelete').onclick = async () => {
         closeModal();
@@ -5435,12 +5429,12 @@ function menuRetModal(m, x) {
     </div>
     <label class="fld"><span>🍷 Vin eller drikke til (valgfrit)</span>
       <input id="mrVin" maxlength="120" autocomplete="off" value="${esc(d.wine || '')}"
-        placeholder="${S.settings.cellariusSet ? 'Søg i vinkælderen – eller skriv selv' : ''}"></label>
-    ${S.settings.cellariusSet ? '<div id="mrVinListe" class="vinvalg" hidden></div>' : ''}
+        placeholder="${S.settings.hutiSet ? 'Søg i vinene fra huti – eller skriv selv' : ''}"></label>
+    ${S.settings.hutiSet ? '<div id="mrVinListe" class="vinvalg" hidden></div>' : ''}
     <div class="actions"><button class="btn" id="mrLuk">Annullér</button>
       <button class="btn primary" id="mrGem">${x ? 'Gem' : 'Tilføj'}</button></div>`, el => {
     const f = id => el.querySelector(id);
-    if (S.settings.cellariusSet) vinVaelger(f('#mrVin'), f('#mrVinListe'));
+    if (S.settings.hutiSet) vinVaelger(f('#mrVin'), f('#mrVinListe'));
     if (!harOpskrift) f('#mrTekst').focus();
     f('#mrLuk').onclick = closeModal;
     f('#mrGem').onclick = async () => {
@@ -6657,32 +6651,13 @@ RENDER.settings = () => {
   </div>
 
   <div class="panelbox">
-    <h2 style="margin-top:0">🍷 Cellarius (vinforslag)</h2>
-    <p class="small muted">Få vinforslag til en opskrift fra din egen vinkælder – knappen <b>🍷 Vinforslag</b> sidder på
-      opskriften. Kun retten sendes til Cellarius, og den svarer med flasker, I faktisk har.
-      Lav en nøgle i Cellarius under Indstillinger → Integrationer (den kan kun læse kælderen).
-      Konto-id'et finder du ved at åbne <code>…/api/v1/auth/me</code> på Cellarius, mens du er logget ind – det er feltet <code>account_id</code>.
-      Status: ${S.settings.cellariusSet ? '<span class="good">forbundet ✓</span>' : '<span class="warn">ikke sat op</span>'}</p>
-    <div class="formgrid">
-      <label class="fld"><span>Cellarius' adresse</span>
-        <input id="celUrl" value="${esc(S.settings.cellariusUrl || '')}" placeholder="https://app.getcellarius.com" inputmode="url" autocapitalize="none" spellcheck="false"></label>
-      <label class="fld"><span>Nøgle ${S.settings.cellariusSet ? '(udfyld kun for at skifte)' : ''}</span>
-        <input id="celKey" type="password" autocomplete="off"></label>
-      <label class="fld"><span>Konto-id (husstanden)</span>
-        <input id="celAccount" value="${esc(S.settings.cellariusAccount || '')}" placeholder="account_id" autocapitalize="none" spellcheck="false"></label>
-    </div>
-    <div class="rowflex">
-      <button class="btn primary" id="celSave">Gem Cellarius</button>
-      ${S.settings.cellariusSet ? '<button class="btn small danger" id="celClear">Fjern forbindelsen</button>' : ''}
-    </div>
-  </div>
-
-  <div class="panelbox">
-    <h2 style="margin-top:0">🧊 huti (fryser, køleskab og spisekammer)</h2>
+    <h2 style="margin-top:0">🧊 huti (fryser, køleskab, spisekammer og vin)</h2>
     <ul class="small muted hutipunkter">
       <li><b>Madplanen</b> kan bruge det, I har i fryseren, køleskabet og spisekammeret: <b>🧊 Brug det, vi har</b> og ✨ AI-madplanen
         (det, der skal spises snart, først), og indkøbslisten viser, hvad I allerede har.</li>
       <li><b>Indkøbslisten</b> kan hente hutis indkøbsliste: <b>🧊 Hent fra huti</b> kopierer posterne hertil – Kokkeri ændrer intet i huti.</li>
+      <li><b>Vin og champagne</b> fra <i>Flasker</i> i huti: søg i dem i vinfeltet på madplanen og i en menu, og få
+        <b>🍷 Vinforslag</b> på en opskrift (kræver AI-assistenten). Kræver huti v61 eller nyere.</li>
     </ul>
     <p class="small muted">En <b>læsenøgle</b> er nok. Lav en personlig læsenøgle i huti under
       <i>Indstillinger → Forbindelser (Adgangsnøgler)</i>. Kun en administrator kan forbinde, teste og afbryde.</p>
@@ -7049,30 +7024,6 @@ RENDER.settings_bind = () => {
   if (dodaClear) dodaClear.onclick = async () => {
     if (!await confirmBox('Fjern forbindelsen til doda?', 'Fjern')) return;
     await saveSettings({ doda_key: '', doda_url: '' });
-    render();
-  };
-
-  $('#celSave').onclick = async () => {
-    const settings = {
-      cellarius_url: $('#celUrl').value.trim().replace(/\/+$/, ''),
-      cellarius_account: $('#celAccount').value.trim()
-    };
-    const key = $('#celKey').value.trim();
-    if (key) settings.cellarius_key = key;
-    await saveSettings(settings);
-    if (S.settings.cellariusSet) {
-      try {
-        const r = await api('/api/cellarius/test', { body: {} });
-        S.settings.cellariusAccount = r.konto || S.settings.cellariusAccount;
-        toast(r.mode === 'ai' ? 'Cellarius er forbundet ✓ – forslagene laves af Kokkeris AI ud fra kælderen' : 'Cellarius er forbundet ✓');
-      } catch (e) { toast('Cellarius: ' + e.message, true); }
-    }
-    render();
-  };
-  const celClear = $('#celClear');
-  if (celClear) celClear.onclick = async () => {
-    if (!await confirmBox('Fjern forbindelsen til Cellarius? Knappen Vinforslag forsvinder fra opskrifterne.', 'Fjern')) return;
-    await saveSettings({ cellarius_key: '', cellarius_url: '', cellarius_account: '' });
     render();
   };
 

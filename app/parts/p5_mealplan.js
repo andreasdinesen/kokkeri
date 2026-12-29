@@ -704,8 +704,8 @@ async function planQuickView(entry) {
   }, true);
 }
 
-/* Vinfeltet paa madplanen soeger i Cellarius-kaelderen (v57). Listen hentes højst
- * én gang hvert 5. minut; fritekst virker stadig, og svarer Cellarius ikke, er
+/* Vinfeltet paa madplanen soeger i vin og champagne fra huti (v57, huti fra v65). Listen hentes højst
+ * én gang hvert 5. minut; fritekst virker stadig, og svarer huti ikke, er
  * feltet bare et tekstfelt som foer. */
 const VIN_FARVE = { red: '🔴', white: '🟡', rose: '🌸', sparkling: '🫧', sweet: '🍯', fortified: '🟤' };
 const VIN_VINDUE = { too_young: 'for ung', in_window: 'klar', drink_soon: 'drik snart' };
@@ -713,7 +713,7 @@ const vinNavn = v => [v.producer, v.name, v.vintage].filter(Boolean).join(' ');
 function hentVinKaelder() {
   const c = S.vinKaelder;
   if (c && Date.now() - c.t < 300000) return c.p;
-  const p = api('/api/cellarius/kaelder').then(d => d.wines || []);
+  const p = api('/api/vin/kaelder').then(d => d.wines || []);
   S.vinKaelder = { t: Date.now(), p };
   p.catch(() => { S.vinKaelder = null; });
   return p;
@@ -724,16 +724,16 @@ function vinVaelger(inp, liste) {
     if (!vine || document.activeElement !== inp) return;
     const ord = normName(inp.value).split(' ').filter(Boolean);
     vist = vine.filter(v => {
-      const t = normName([vinNavn(v), v.region, v.country].join(' '));
+      const t = normName([vinNavn(v), v.region, v.country, v.grapes, v.type === 'champagne' ? 'champagne' : 'vin'].join(' '));
       return ord.every(o => t.includes(o));
     }).slice(0, 50);
     sel = Math.min(sel, vist.length - 1);
     liste.hidden = false;
     liste.innerHTML = vist.length ? vist.map((v, i) => `<div class="vinitem${i === sel ? ' sel' : ''}" data-i="${i}">
-        <span>${VIN_FARVE[v.colour] || '🍷'}</span><span class="grow">${esc(vinNavn(v))}</span>
+        <span>${v.type === 'champagne' ? '🍾' : VIN_FARVE[v.colour] || '🍷'}</span><span class="grow">${esc(vinNavn(v))}</span>
         <span class="hint">${esc([v.bottles === 1 ? '1 fl.' : v.bottles + ' fl.', VIN_VINDUE[v.window] || '', v.places[0] || ''].filter(Boolean).join(' · '))}</span>
       </div>`).join('')
-      : `<div class="vintom">${vine.length ? 'Ingen vin i kælderen passer – teksten gemmes som den er' : 'Vinkælderen er tom'}</div>`;
+      : `<div class="vintom">${vine.length ? 'Ingen vin i huti passer – teksten gemmes som den er' : 'Der er ingen vin eller champagne i huti endnu'}</div>`;
     const s = liste.querySelector('.sel');
     if (s) s.scrollIntoView({ block: 'nearest' });
   };
@@ -746,9 +746,9 @@ function vinVaelger(inp, liste) {
   inp.addEventListener('focus', async () => {
     if (vine) return vis();
     liste.hidden = false;
-    liste.innerHTML = '<div class="vintom">Henter vinkælderen …</div>';
+    liste.innerHTML = '<div class="vintom">Henter vinene fra huti …</div>';
     try { vine = await hentVinKaelder(); vis(); }
-    catch (e) { liste.innerHTML = `<div class="vintom">Cellarius svarer ikke (${esc(e.message)}) – skriv vinen selv</div>`; }
+    catch (e) { liste.innerHTML = `<div class="vintom">${esc(e.message)} – skriv vinen selv</div>`; }
   });
   inp.addEventListener('input', () => { sel = -1; vis(); });
   inp.addEventListener('click', () => { if (liste.hidden) vis(); });   // efter et valg har feltet stadig fokus
@@ -803,8 +803,8 @@ function planEntryModal(entry, prefill) {
     </div>
     <label class="fld"><span>🍷 Vin til retten (valgfrit)</span>
       <input id="pmWine" value="${esc(d.wine || '')}" maxlength="120" autocomplete="off"
-        placeholder="${S.settings.cellariusSet ? 'Søg i vinkælderen – eller skriv selv' : 'fx Terre del Barolo Barolo 2020'}"></label>
-    ${S.settings.cellariusSet ? '<div id="pmWineList" class="vinvalg" hidden></div>' : ''}
+        placeholder="${S.settings.hutiSet ? 'Søg i vinene fra huti – eller skriv selv' : 'fx Terre del Barolo Barolo 2020'}"></label>
+    ${S.settings.hutiSet ? '<div id="pmWineList" class="vinvalg" hidden></div>' : ''}
     <div class="actions">
       ${isNew ? '' : '<button class="btn danger" id="pmDelete" style="margin-right:auto">Fjern</button>'}
       <button class="btn" id="pmCancel">Annullér</button>
@@ -826,7 +826,7 @@ function planEntryModal(entry, prefill) {
       };
       const ryd = m.querySelector('#pmClear');
       if (ryd) ryd.onclick = () => { laes(); d.recipeId = ''; aabn(); };
-      if (S.settings.cellariusSet) vinVaelger(m.querySelector('#pmWine'), m.querySelector('#pmWineList'));
+      if (S.settings.hutiSet) vinVaelger(m.querySelector('#pmWine'), m.querySelector('#pmWineList'));
       m.querySelector('#pmRester').onclick = () => { m.querySelector('#pmText').value = HURTIG_TEKST; };
       if (!isNew) m.querySelector('#pmDelete').onclick = async () => {
         closeModal();

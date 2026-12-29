@@ -515,13 +515,11 @@ function validPassword(p) { return typeof p === 'string' && p.length >= 8 && p.l
  * den gemmes her, men returneres ALDRIG til frontenden (kun aiKeySet: true). */
 const SETTING_KEYS = new Set(['app', 'logo', 'allow_registration', 'ai_key', 'ai_model',
   'ai_provider', 'ai_url', 'ha_url', 'ha_token', 'ha_entity', 'todoist_token', 'todoist_project', 'tilbud',
-  'doda_url', 'doda_key', 'doda_project', 'doda_context',
-  'cellarius_url', 'cellarius_key', 'cellarius_account']);
+  'doda_url', 'doda_key', 'doda_project', 'doda_context']);
 const SETTING_MAX = { app: 200000, logo: 900000, allow_registration: 4, ai_key: 300, ai_model: 100,
   ai_provider: 20, ai_url: 300,
   ha_url: 300, ha_token: 2000, ha_entity: 200, todoist_token: 200, todoist_project: 120, tilbud: 20000,
-  doda_url: 300, doda_key: 300, doda_project: 120, doda_context: 120,
-  cellarius_url: 300, cellarius_key: 300, cellarius_account: 100 };
+  doda_url: 300, doda_key: 300, doda_project: 120, doda_context: 120 };
 
 /* v33: "Frokost" kom til som standard-kategori. Frontenden fletter standarden
  * med de GEMTE indstillinger, og den gemte liste vinder - saa en installation,
@@ -585,10 +583,6 @@ function appSettingsJson() {
   out.dodaProject = setting('doda_project', '');
   out.dodaContext = setting('doda_context', '');
   out.dodaSet = !!(setting('doda_url', '') && setting('doda_key', ''));
-  /* Cellarius (vinkaelderen): heller ikke dens noegle forlader serveren. */
-  out.cellariusUrl = setting('cellarius_url', '');
-  out.cellariusAccount = setting('cellarius_account', '');
-  out.cellariusSet = !!setting('cellarius_key', '');
   /* huti (v55): husstandens fryser/koeleskab/spisekammer. Noeglen forlader aldrig
    * serveren - kun hutiKeySet, adressen og sidste tests tal (app/huti.js). */
   Object.assign(out, hutiForb.offentlig());
@@ -1005,36 +999,11 @@ function dodaOpgaveTekst(it, projekt, kontekster) {
   return titel + hale + (note ? '\n' + note.slice(0, 300) : '');
 }
 
-/* ---------------- Cellarius (vinforslag) ----------------
- * Cellarius er husstandens vinkaelder. Den har selv en madparring:
- * POST /api/v1/accounts/<konto>/pairings { recipe, limit } svarer
- * { foods: [...], suggestions: [{ producer, name, vintage, bottles, places,
- * reasons }] } - kun flasker, der faktisk ligger i kaelderen. Noeglen laves i
- * Cellarius under Indstillinger -> Integrationer (scope cellar:read, kan intet
- * aendre). Samme kontrakt som dodaKald: aldrig en undtagelse, og en Cellarius,
- * der er nede, er en advarsel - ikke en fejl i Kokkeri. */
-/* v52: Cellarius flyttede 14/10-2026 til app.getcellarius.com. Den gamle
- * adresse viderestiller forsiden, og API'et svarer (endnu) begge steder - men
- * en gemt gammel adresse skiftes, saa Kokkeri ikke staar paa en adresse, der
- * kan forsvinde. */
-const CELLARIUS_STANDARD = 'https://app.getcellarius.com';
-const CELLARIUS_GAMLE_VAERTER = new Set(['cellarius.yggdrasilpanel.com']);
-function cellariusBase() {
-  const b = dodaBase(setting('cellarius_url', '') || CELLARIUS_STANDARD);
-  try { if (b && CELLARIUS_GAMLE_VAERTER.has(new URL(b).hostname)) return CELLARIUS_STANDARD; } catch (e) {}
-  return b;
-}
-function migrateCellariusAdresse() {
-  const gemt = setting('cellarius_url', '');
-  if (!gemt) return;
-  try {
-    if (CELLARIUS_GAMLE_VAERTER.has(new URL(dodaBase(gemt)).hostname)) {
-      q.setSetting.run('cellarius_url', CELLARIUS_STANDARD);
-      console.log('Kokkeri: Cellarius-adressen flyttet til ' + CELLARIUS_STANDARD);
-    }
-  } catch (e) {}
-}
-migrateCellariusAdresse();
+/* ---------------- vinkaelderen (v65: vin og champagne i huti) ----------------
+ * Flaskerne ligger i huti (siden Flasker) og hentes med samme noegle som fryseren
+ * (app/huti.js, vaerktoejet wine_cellar). Kokkeris egen AI vaelger, hvad der passer til
+ * retten - og kun blandt flasker, der findes. Kokkeri skriver aldrig til huti.
+ * Foer v65 kom vinen fra Cellarius; de gamle cellarius_*-indstillinger laeses ikke mere. */
 
 /* ---------------- netvagten for de gemte integrationsadresser ----------------
  * Indstillingerne er faelles, og enhver indlogget bruger maa gemme dem. Men en
@@ -1042,7 +1011,7 @@ migrateCellariusAdresse();
  * server som Kokkeri) maa kun bruges, naar en ADMIN satte den: `<noegle>_admin` = '1'.
  * Flaget er ikke i SETTING_KEYS og kan ikke skrives udefra. Til hver adresse hoerer
  * en hemmelighed, som sendes med til adressen - se reglen i POST /api/settings. */
-const URL_INDSTILLINGER = { ai_url: 'ai_key', ha_url: 'ha_token', doda_url: 'doda_key', cellarius_url: 'cellarius_key' };
+const URL_INDSTILLINGER = { ai_url: 'ai_key', ha_url: 'ha_token', doda_url: 'doda_key' };
 const adminSatte = noegle => setting(noegle + '_admin', '') === '1';
 /* Engangs: adresser, der var gemt FOER netvagten, regnes for admins (ellers holdt
  * Home Assistant og den lokale AI-server op med at virke ved opdateringen). En
@@ -1055,131 +1024,61 @@ function migrateUrlAdmin() {
 migrateUrlAdmin();
 /* Ens fejl udadtil: blokeret, ikke naaet og timeout siger det samme (ingen portscanner). */
 const netFejlLog = (hvem, e) => console.log(`[${hvem}] advarsel: ${e && (e.kode || '')} ${e && e.message || ''}`.trim());
-async function cellariusKald(base, key, metode, sti, krop) {
-  let svar;
-  try {
-    svar = await netvagt.vagtFetch(base + '/api/v1' + sti, {
-      method: metode,
-      headers: Object.assign({ Authorization: 'Bearer ' + key, Accept: 'application/json' },
-        krop === undefined ? {} : { 'Content-Type': 'application/json' }),
-      body: krop === undefined ? undefined : JSON.stringify(krop),
-      timeoutMs: 15000, maksBytes: 5e6, tilladPrivat: adminSatte('cellarius_url')
-    });
-  } catch (e) {
-    console.log('[cellarius] advarsel: ' + metode + ' ' + sti + ': ' + (e && (e.kode || e.message)));
-    return { ok: false, kode: 'unreachable', besked: 'Kunne ikke nå Cellarius på ' + base };
-  }
-  let data = null;
-  try { data = await svar.json(); } catch (e) { /* tomt svar */ }
-  if (svar.status === 401) return { ok: false, kode: 'bad_key', besked: 'Cellarius afviste nøglen – tjek at den er kopieret rigtigt' };
-  /* 403 "this integration token is not allowed here": RUTEN er lukket for
-   * integrationsnoegler (fx /pairings, okt. 2026) - uanset konto. */
-  if (svar.status === 403 && data && /integration token/i.test(String(data.error || ''))) return { ok: false, kode: 'not_allowed', besked: 'Cellarius tillader ikke den slags kald med en integrationsnøgle' };
-  if (svar.status === 403) return { ok: false, kode: 'forbidden', besked: 'Nøglen hører ikke til den konto – tjek konto-id’et under Indstillinger' };
-  if (svar.status === 404 && /^\/accounts\//.test(sti)) return { ok: false, kode: 'no_account', besked: 'Cellarius kender ikke konto-id’et – tjek det under Indstillinger' };
-  if (!svar.ok) return { ok: false, kode: 'error', besked: (data && data.error) || 'Cellarius svarede ' + svar.status };
-  return { ok: true, data: data || {} };
-}
-/* Kontoen (husstanden) noeglen hoerer til. Cellarius fortaeller IKKE en
- * integrationsnoegle dens konto (/auth/me svarer 403 "not allowed here",
- * testet okt. 2026) - saa id'et skrives ind under Indstillinger. /auth/me
- * proeves stadig, saa det virker af sig selv, hvis Cellarius en dag tillader det. */
-function cellariusKontoFra(d) {
-  if (!d || typeof d !== 'object') return '';
-  const kandidater = [d.account, ...(Array.isArray(d.accounts) ? d.accounts : []),
-    ...(Array.isArray(d.memberships) ? d.memberships : []), d];
-  for (const k of kandidater) {
-    const id = k && (k.account_id || (k.account && k.account.account_id));
-    if (id && /^[\w-]{1,100}$/.test(String(id))) return String(id);
-  }
-  return '';
-}
-async function cellariusKonto(base, key) {
-  const gemt = String(setting('cellarius_account', '')).trim();
-  if (gemt) return { ok: true, konto: gemt };
-  const r = await cellariusKald(base, key, 'GET', '/auth/me');
-  if (r.kode === 'unreachable' || r.kode === 'bad_key') return r;
-  const konto = r.ok ? cellariusKontoFra(r.data) : '';
-  if (konto) { q.setSetting.run('cellarius_account', konto); return { ok: true, konto }; }
-  return { ok: false, kode: 'no_account', besked: 'Skriv husstandens konto-id under Indstillinger → Cellarius' };
-}
-/* Reserven, naar Cellarius' egen madparring er lukket for integrationsnoegler:
- * hent kaelderens flasker (det MAA en cellar:read-noegle) og lad Kokkeris AI
- * vaelge. Samme svarform som Cellarius' /pairings, plus `why` (AI'ens
- * begrundelse) og `source: 'ai'`. Pladser kendes ikke herfra - kun Cellarius
- * har layoutet - saa `places` er tom. */
-const CELLARIUS_MADKODER = ['beef', 'lamb', 'game', 'pork', 'veal', 'poultry', 'cured_meat', 'rich_fish', 'lean_fish',
+/* Rettens hovedingredienser som koder - fladen oversaetter dem (VIN_MAD i p4_recipes.js). */
+const VIN_MADKODER = ['beef', 'lamb', 'game', 'pork', 'veal', 'poultry', 'cured_meat', 'rich_fish', 'lean_fish',
   'shellfish', 'pasta', 'mushrooms', 'vegetarian', 'spicy', 'soft_cheese', 'hard_cheese', 'blue_cheese', 'goat_cheese',
   'appetizer', 'sweet_dessert', 'fruit_dessert', 'chocolate'];
-/* Flaskens plads som Cellarius viser den: "Vinreol · Reol Skab B4" (v52). */
-function cellariusPlads(b) {
-  const hylde = [b.unit, b.slot_label].filter(Boolean).map(String).join(' ');
-  return [b.cellar, hylde].filter(Boolean).map(String).join(' · ').slice(0, 80);
-}
-/* Drikkevinduet { from, peak_from, peak_to, to, status } -> tekst til AI'en og
- * en af Cellarius' begrundelseskoder. Regnet ud fra AARET, ikke `status`:
- * kun "ready" er set i praksis, og de andre vaerdier er ikke dokumenterede. */
-function cellariusVindue(w) {
-  if (!w || typeof w !== 'object') return null;
-  const fra = parseInt(w.from, 10), til = parseInt(w.to, 10);
+/* Drikkevinduet (aar) -> tekst til AI'en og en begrundelseskode. Sidste aar og derefter = snart
+ * (samme regel som hutis whVindue). */
+function vinVindue(fra, til) {
   if (!fra && !til) return null;
   const aar = new Date().getFullYear();
   let kode = 'in_window', ord = 'klar';
   if (fra && aar < fra) { kode = 'too_young'; ord = 'for ung'; }
   else if (til && aar >= til - 1) { kode = 'drink_soon'; ord = 'bør drikkes snart'; }
-  const top = w.peak_from && w.peak_to ? `, top ${w.peak_from}–${w.peak_to}` : '';
-  return { kode, tekst: `drikkevindue ${fra || '?'}–${til || '?'}${top}: ${ord}` };
+  return { kode, tekst: `drikkevindue ${fra || '?'}–${til || '?'}: ${ord}` };
 }
-/* Kun VIN (v58): kaelderen rummer ogsaa whisky og gin, og de hoerer ikke til
- * aftensmaden. Cellarius' vinfarver - alt andet (tom farve, spiritus) springes over. */
-const CELLARIUS_VINFARVER = new Set(['red', 'white', 'rose', 'sparkling', 'sweet', 'fortified']);
-const vinFarve = b => String(b.colour || b.color || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const erVin = b => CELLARIUS_VINFARVER.has(vinFarve(b));
-/* Kaelderens vine - delt af AI-reserven paa knappen og MCP-vaerktoejet
- * get_wine_cellar (v53), saa begge ser praecis det samme. */
-async function cellariusKaelder(base, key, konto) {
-  const r = await cellariusKald(base, key, 'GET', '/accounts/' + encodeURIComponent(konto) + '/bottles');
+/* Vinene - delt af vinforslaget, vinfeltet paa madplanen og MCP-vaerktoejet get_wine_cellar,
+ * saa alle ser det samme. Én linje pr. vin og AARGANG: ligger den samme vin to steder i huti,
+ * lægges flaskerne sammen, og begge pladser vises. */
+async function vinKaelder() {
+  const r = await hutiForb.vinkaelder();
   if (!r.ok) return r;
-  /* én linje pr. AARGANG (vintage_id) - ikke pr. flaske, og ikke pr. vin:
-   * en 2016 og en 2022 af samme vin er to forskellige forslag (v52). */
   const vine = new Map();
-  for (const b of (Array.isArray(r.data.bottles) ? r.data.bottles : [])) {
-    if (!b || (b.status && b.status !== 'in_cellar') || !erVin(b)) continue;
-    const k = b.vintage_id || [b.wine_id || b.producer + '|' + b.name, b.vintage].join('|');
-    const plads = cellariusPlads(b);
+  for (const x of r.vine) {
+    const k = [x.type, x.producer, x.name, x.vintage, x.colour].join('|').toLowerCase();
     let v = vine.get(k);
     if (!v) {
-      v = { id: b.wine_id || b.id || null, producer: String(b.producer || ''), name: String(b.name || ''),
-        vintage: b.vintage == null ? null : b.vintage, colour: vinFarve(b),
-        country: String(b.country || ''), region: String(b.region || ''), bottles: 0, places: [],
-        vindue: cellariusVindue(b.window), naa: +b.access_cost || 0 };
+      v = { id: x.id, type: x.type, producer: x.producer, name: x.name, vintage: x.vintage, colour: x.colour, country: x.country,
+        region: x.region, grapes: x.grapes, sweetness: x.sweetness, bottles: 0, places: [], vindue: vinVindue(x.drinkFrom, x.drinkTo) };
       vine.set(k, v);
     }
-    v.bottles++;
-    if (plads && !v.places.includes(plads) && v.places.length < 4) v.places.push(plads);
+    v.bottles += x.bottles;
+    if (x.place && !v.places.includes(x.place) && v.places.length < 4) v.places.push(x.place);
   }
-  return { ok: true, vine: [...vine.values()].slice(0, 200) };
+  return { ok: true, vine: [...vine.values()] };
 }
-async function cellariusAiForslag(base, key, konto, tekst, limit) {
-  const k = await cellariusKaelder(base, key, konto);
+const vinBeskrivelse = v => [v.type === 'champagne' ? 'champagne' : v.colour || 'vin', v.sweetness, v.grapes, v.region, v.country].filter(Boolean).join(', ');
+async function vinForslag(tekst, limit) {
+  const k = await vinKaelder();
   if (!k.ok) return k;
-  const liste = k.vine;
+  const liste = k.vine.slice(0, 200);
   if (!liste.length) return { ok: true, data: { foods: [], suggestions: [], tom: true } };
   let out;
   try {
     out = await aiMessage({
-      system: `Du er sommelier i et dansk hjem. Vælg op til ${limit} vine FRA LISTEN, der passer til retten – bedste først.
+      system: `Du er sommelier i et dansk hjem. Vælg op til ${limit} vine eller champagner FRA LISTEN, der passer til retten – bedste først.
 Tag hensyn til drikkevinduet: foretræk vine, der er klar, og især dem, der bør drikkes snart. En vin, der stadig er for ung, vælges kun, hvis intet andet passer.
 Svar KUN med ét JSON-objekt: {"foods": [koder], "suggestions": [{"nr": tal, "why": "kort dansk begrundelse, højst 12 ord"}]}
-"foods" er rettens hovedingredienser som koder fra: ${CELLARIUS_MADKODER.join(', ')}.
+"foods" er rettens hovedingredienser som koder fra: ${VIN_MADKODER.join(', ')}.
 Brug kun numre fra listen. Passer intet rigtigt, så svar med tom "suggestions".`,
       messages: [{ role: 'user', content: 'Retten: ' + tekst + '\n\nVinene i kælderen:\n' +
-        liste.map((v, i) => `${i + 1}. ${[v.producer, v.name, v.vintage].filter(Boolean).join(' ')} – ${[v.colour, v.region, v.country].filter(Boolean).join(', ')}`
+        liste.map((v, i) => `${i + 1}. ${[v.producer, v.name, v.vintage].filter(Boolean).join(' ')} – ${vinBeskrivelse(v)}`
           + (v.vindue ? ` – ${v.vindue.tekst}` : '')).join('\n') }],
       maxTokens: 800, effort: 'low'
     });
   } catch (e) {
-    return { ok: false, kode: 'ai', besked: 'Cellarius giver ikke selv vinforslag til en nøgle, og AI’en svarede ikke: ' + e.message };
+    return { ok: false, kode: 'ai', besked: 'AI’en kunne ikke vælge en vin: ' + e.message };
   }
   const j = parseAiJsonServer(out.text) || {};
   const set = new Set();
@@ -1188,38 +1087,26 @@ Brug kun numre fra listen. Passer intet rigtigt, så svar med tom "suggestions".
     if (!(n >= 1 && n <= liste.length) || set.has(n)) return null;
     set.add(n);
     const v = liste[n - 1];
-    /* Cellarius' egne begrundelseskoder, saa vinduet viser det samme som dér */
-    const reasons = [v.vindue && v.vindue.kode, v.naa > 0 ? 'hard_to_reach' : ''].filter(Boolean);
-    const { vindue, naa, ...rest } = v;
+    const reasons = v.vindue ? [v.vindue.kode] : [];
+    const { vindue, ...rest } = v;
     return Object.assign(rest, { reasons, why: String((x && x.why) || '').slice(0, 120) });
   }).filter(Boolean).slice(0, limit);
   return { ok: true, data: {
-    foods: (Array.isArray(j.foods) ? j.foods : []).map(String).filter(f => CELLARIUS_MADKODER.includes(f)),
+    foods: (Array.isArray(j.foods) ? j.foods : []).map(String).filter(f => VIN_MADKODER.includes(f)),
     suggestions: forslag
   } };
 }
-/* Adresse, noegle og konto i ét - { ok, base, key, konto } eller { ok: false, kode, besked }. */
-async function cellariusForbindelse() {
-  const base = cellariusBase();
-  const key = setting('cellarius_key', '');
-  if (!base || !key) return { ok: false, kode: 'not_set', besked: 'Cellarius er ikke sat op – angiv nøglen under Indstillinger → Integrationer' };
-  const konto = await cellariusKonto(base, key);
-  if (!konto.ok) return konto;
-  return { ok: true, base, key, konto: konto.konto };
-}
 /* En vin som én linje til en AI (assistenten, MCP). */
-function cellariusVinLinje(v) {
+function vinLinje(v) {
   return [[v.producer, v.name, v.vintage].filter(Boolean).join(' '),
-    [v.colour, v.region, v.country].filter(Boolean).join(', '),
+    vinBeskrivelse(v),
     v.bottles === 1 ? '1 flaske' : v.bottles + ' flasker',
     v.places.length ? v.places.join(' / ') : 'ingen plads',
-    v.vindue ? v.vindue.tekst : '',
-    v.naa > 0 ? 'svær at nå' : ''].filter(Boolean).join(' · ');
+    v.vindue ? v.vindue.tekst : ''].filter(Boolean).join(' · ');
 }
 
-/* Retten som Cellarius' fritekst: titel + kategori + ingrediensernes navne
- * uden maengder. Cellarius laeser selv hovedingredienserne ud af teksten. */
-function cellariusRetTekst(r) {
+/* Retten som fritekst til AI'en: titel + kategori + ingrediensernes navne uden maengder. */
+function vinRetTekst(r) {
   const ings = (Array.isArray(r.ingredients) ? r.ingredients : [])
     .filter(l => !/^##/.test(String(l)))
     .map(l => String(l).replace(/\(.*?\)/g, '')
@@ -1581,8 +1468,8 @@ Brug værktøjerne til at slå op i biblioteket – gæt aldrig på, hvad det in
   brugerens egne opskrifter, hvis hovedråvarer er på tilbud. Brug dem, når brugeren spørger til tilbud,
   eller vil have en billig madplan/madplan ud fra tilbuddene – nævn butik og pris, og at tilbuddet gælder til en dato.
 ${tilbudLinjeTilPrompt()}
-- get_wine_cellar viser vinene i brugerens vinkælder i Cellarius (plads, antal, drikkevindue).
-  Brug det, når brugeren spørger til vin – også "kig i Cellarius" eller "hvilken vin til …". Foreslå kun
+- get_wine_cellar viser vinene og champagnerne, brugeren har liggende i huti (plads, antal, drikkevindue).
+  Brug det, når brugeren spørger til vin – også "hvad har vi i vinkælderen" eller "hvilken vin til …". Foreslå kun
   vine, der faktisk ligger i kælderen, nævn pladsen, og foretræk vine der er klar eller bør drikkes snart.
 - huti_pantry viser, hvad husstanden har i fryseren, køleskabet og spisekammeret (appen huti), med det,
   der skal spises snart, først. Med suggest_recipes kommer der også retter fra biblioteket, der bruger det.
@@ -1786,21 +1673,12 @@ const mcp = require('./mcp.js').opret({
   tilbud: { opsaetning: () => tilbudOpsaetning(), soeg: (q2, butik, rel) => tilbudSoeg(q2, butik, rel), alle: () => tilbudAlle() },
   /* huti (v55) - kun laesning; noeglen bliver her. */
   huti: { beholdning: () => hutiForb.beholdning(), indkoeb: () => hutiForb.indkoeb(), linje: v => hutiMod.vareLinje(v) },
-  /* Vinkaelderen i Cellarius (v53) - kun laesning; noeglen bliver her. */
-  cellarius: {
-    retTekst: r => cellariusRetTekst(r),
+  /* Vin og champagne i huti (v65) - kun laesning; noeglen bliver her. */
+  vin: {
+    retTekst: r => vinRetTekst(r),
     async kaelder() {
-      const f = await cellariusForbindelse();
-      if (!f.ok) return f;
-      const k = await cellariusKaelder(f.base, f.key, f.konto);
-      return k.ok ? { ok: true, vine: k.vine.map(v => Object.assign({}, v, { linje: cellariusVinLinje(v) })), url: f.base } : k;
-    },
-    /* Cellarius' egen madparring - svarer { ok: false, kode: 'not_allowed' }, saa laenge
-     * Cellarius lukker den for integrationsnoegler; saa vaelger kalderen selv. */
-    async parring(tekst, limit) {
-      const f = await cellariusForbindelse();
-      if (!f.ok) return f;
-      return cellariusKald(f.base, f.key, 'POST', '/accounts/' + encodeURIComponent(f.konto) + '/pairings', { recipe: tekst, limit });
+      const k = await vinKaelder();
+      return k.ok ? { ok: true, vine: k.vine.map(v => Object.assign({}, v, { linje: vinLinje(v) })) } : k;
     }
   }
 });
@@ -2833,67 +2711,32 @@ ${rec.url ? `<p class="foot">Original: <a href="${H(rec.url)}" rel="noopener">${
       return err(res, 404, 'Ukendt doda-kald');
     }
 
-    /* ---- Cellarius (vinforslag) ----
-     * Kaelderen svarer med de flasker, den har - Kokkeri sender kun retten.
-     * `recipeId` slaar opskriften op her paa serveren; `text` er fri tekst
-     * (madplanen, eller en ret uden opskrift). */
-    if (p.startsWith('/api/cellarius/')) {
-      const forb = await cellariusForbindelse();
-      if (!forb.ok) return err(res, forb.kode === 'not_set' ? 400 : forb.kode === 'bad_key' ? 401 : 502, forb.besked);
-      const { base, key } = forb;
-      const konto = { konto: forb.konto };
-
-      if (p === '/api/cellarius/test' && req.method === 'POST') {
-        const r = await cellariusKald(base, key, 'POST', '/accounts/' + encodeURIComponent(konto.konto) + '/pairings', { recipe: 'oksemørbrad', limit: 1 });
-        if (r.ok) return send(res, 200, { ok: true, konto: konto.konto, mode: 'cellarius' });
-        if (r.kode !== 'not_allowed') return err(res, r.kode === 'bad_key' ? 401 : 502, r.besked);
-        /* madparringen er lukket for noeglen - kan den saa laese flaskerne? */
-        const b = await cellariusKald(base, key, 'GET', '/accounts/' + encodeURIComponent(konto.konto) + '/bottles');
-        if (!b.ok) return err(res, b.kode === 'bad_key' ? 401 : 502, b.besked);
-        return send(res, 200, { ok: true, konto: konto.konto, mode: 'ai' });
+    /* ---- vin og champagne fra huti (v65) ----
+     * `recipeId` slaar opskriften op her paa serveren; `text` er fri tekst (en ret uden
+     * opskrift). Fejlkoder som /api/huti: aldrig 502 (Cloudflare skjuler beskeden). */
+    if (p.startsWith('/api/vin/')) {
+      const vinFejl = r => send(res, { bad_key: 400, not_set: 409 }[r.kode] || 424, { error: r.besked, kode: r.kode });
+      /* Vinene til vinfeltet paa madplanen og i en menu. */
+      if (p === '/api/vin/kaelder' && req.method === 'GET') {
+        const k = await vinKaelder();
+        if (!k.ok) return vinFejl(k);
+        return send(res, 200, { wines: k.vine.map(({ vindue, id, ...v }) => Object.assign(v, { window: vindue ? vindue.kode : null })) });
       }
-      /* Kaelderens vine til vinfeltet paa madplanen (v57) - samme liste som AI-reserven. */
-      if (p === '/api/cellarius/kaelder' && req.method === 'GET') {
-        const k = await cellariusKaelder(base, key, konto.konto);
-        if (!k.ok) return err(res, k.kode === 'bad_key' ? 401 : 502, k.besked);
-        return send(res, 200, { wines: k.vine.map(v => ({
-          producer: v.producer, name: v.name, vintage: v.vintage, colour: v.colour,
-          region: v.region, country: v.country, bottles: v.bottles, places: v.places,
-          window: v.vindue ? v.vindue.kode : null
-        })) });
-      }
-      if (p === '/api/cellarius/pairings' && req.method === 'POST') {
+      if (p === '/api/vin/forslag' && req.method === 'POST') {
         let tekst = String(body.text || '').trim().slice(0, 500);
         if (body.recipeId) {
           const row = q.recipeById.get(String(body.recipeId));
           const rec = row ? JSON.parse(row.data) : null;
           if (!rec) return err(res, 404, 'Opskriften findes ikke');
-          tekst = cellariusRetTekst(rec);
+          tekst = vinRetTekst(rec);
         }
         if (!tekst) return err(res, 400, 'Skriv hvad I skal spise');
-        const limit = Math.min(Math.max(parseInt(body.limit, 10) || 4, 1), 10);
-        let r = await cellariusKald(base, key, 'POST', '/accounts/' + encodeURIComponent(konto.konto) + '/pairings', { recipe: tekst, limit });
-        let kilde = 'cellarius';
-        if (r.kode === 'not_allowed') { r = await cellariusAiForslag(base, key, konto.konto, tekst, limit); kilde = 'ai'; }
-        if (!r.ok) return err(res, r.kode === 'bad_key' ? 401 : 502, r.besked);
-        const d = r.data;
-        return send(res, 200, {
-          sent: tekst, source: kilde, empty: !!d.tom,
-          foods: Array.isArray(d.foods) ? d.foods.map(String).slice(0, 20) : [],
-          suggestions: (Array.isArray(d.suggestions) ? d.suggestions : []).slice(0, 10).map(x => ({
-            id: x.id || x.wine_id || null,
-            producer: String(x.producer || ''), name: String(x.name || ''),
-            vintage: x.vintage == null ? null : x.vintage,
-            colour: String(x.colour || x.color || ''),
-            bottles: +x.bottles || 0,
-            places: Array.isArray(x.places) ? x.places.map(String).slice(0, 4) : [],
-            reasons: Array.isArray(x.reasons) ? x.reasons.map(String).slice(0, 6) : [],
-            why: x.why ? String(x.why) : ''
-          })),
-          cellarUrl: base
-        });
+        const r = await vinForslag(tekst, Math.min(Math.max(parseInt(body.limit, 10) || 4, 1), 10));
+        if (!r.ok) return vinFejl(r);
+        return send(res, 200, { sent: tekst, empty: !!r.data.tom, foods: r.data.foods, suggestions: r.data.suggestions,
+          cellarUrl: hutiForb.offentlig().hutiUrl + '/bottles' });
       }
-      return err(res, 404, 'Ukendt Cellarius-kald');
+      return err(res, 404, 'Ukendt vin-kald');
     }
 
     /* ---- huti (v55): fryser, koeleskab og spisekammer ----

@@ -50,9 +50,9 @@ SQLite. **Ingen npm-afhængigheder, ingen CDN – alt kører lokalt.**
 - **Indkøbsliste**: tilføj en hel opskrift (skaleret) eller hele ugens madplan
   med ét klik, grupperet pr. opskrift, afkrydsning, print. Send den videre til
   Home Assistant, Todoist eller doda med ét klik.
-- **Vinforslag fra Cellarius**: knappen *🍷 Vinforslag* på en opskrift finder
-  flasker i din egen vinkælder i Cellarius, der passer til retten – og
-  AI-assistenten (og Claude via MCP) kan selv kigge i kælderen.
+- **Vinforslag fra huti**: knappen *🍷 Vinforslag* på en opskrift finder vin og
+  champagne i huti, der passer til retten – og AI-assistenten (og Claude via MCP)
+  kan selv se, hvad I har. Vinfeltet på madplanen og i menuer søger i de samme flasker.
 - **Fryseren i huti** 🧊: forbind Kokkeri med husstandens inventar i
   huti med en personlig nøgle. Madplanens
   knap *Brug det, vi har* foreslår retter, der bruger det, I har – det, der skal
@@ -142,6 +142,9 @@ genererede filer direkte.
 
 ## Versionshistorik
 
+- **v65**: **Vin og champagne kommer fra huti** i stedet for Cellarius: vinfeltet på madplanen og i
+  menuer, 🍷 Vinforslag og assistenten. Bruger den huti-forbindelse, du har i forvejen – ingen ekstra
+  nøgle – og kræver huti v61. Kortet Cellarius er væk fra Indstillinger.
 - **v64**: **Ingen tom side 2 ved print i Safari.** Den kom, når browservinduet var højere end
   papiret, og gjaldt al print. Et åbent AI-panel kommer heller ikke længere med på arket.
 - **v63**: **Flyt alle dagens retter** på madplanen: tryk »Flyt alle…« på dagen, eller træk i

@@ -11,7 +11,8 @@
  *
  * Vaerktoejerne: `pantry_for_planning` (laes, det hele kompakt), `tools/list` (kan
  * noeglen skrive?), `shopping_list` (laes - »Hent fra huti« paa indkoebslisten) og
- * `take_stock` (kun med en skrivenoegle og kun efter et klik).
+ * `take_stock` (kun med en skrivenoegle og kun efter et klik). Fra v65 ogsaa `wine_cellar`
+ * (laes - vin og champagne til vinforslag og madplanen; kraever huti v61).
  *
  * Forbindelsen gaar KUN den ene vej (Andreas, 14/10-2026): Kokkeri laeser hutis
  * indkoebsliste, men skriver aldrig tilbage - huti har ingen »Send til Kokkeri«.
@@ -43,6 +44,7 @@ const netvagt = require('./netvagt.js');
 
 const MAKS_SVAR = 2 * 1024 * 1024;
 const MAKS_VARER = 200;
+const MAKS_VINE = 300;
 const MAKS_POSTER = 200;               // hutis indkoebsliste - loft paa antal
 const CACHE_MS = 3 * 60 * 1000;
 
@@ -61,6 +63,7 @@ const BESKED = {
   bad_key: 'huti afviste nøglen – lav en personlig nøgle i huti og kopiér den rigtigt',
   failed: 'Kunne ikke hente fra huti – prøv igen senere',
   read_only: 'Nøglen kan kun læse – lav en nøgle med »Read and change« i huti for at tage ud',
+  no_cellar: 'huti viser ingen vinkælder for nøglen – opdatér huti, og tjek, at Flasker ikke er lukket for nøglens bruger',
   refused: 'huti tog ikke varen ud – den findes måske ikke længere'
 };
 const fejl = kode => ({ ok: false, kode, besked: BESKED[kode] || BESKED.failed });
@@ -113,6 +116,30 @@ function rensVare(x) {
     frozenAt: datoEllerNull(x.frozenAt),
     ageDays: heltal(x.ageDays, 0, 100000),
     origin: art ? { species: ARTER[art] || 'vildt', area: rens(x.origin.area, 80) } : null
+  };
+}
+
+/* hutis vinfarver (huti/app/shared/beregn.js WH_FARVER). Ukendt -> ''. */
+const VINFARVER = new Set(['red', 'white', 'rose', 'sparkling', 'sweet', 'fortified']);
+
+/** Én vin eller champagne fra huti (wine_cellar) -> det, Kokkeri viser. null = kasseret (ogsaa whisky). */
+function rensVin(x) {
+  if (!x || typeof x !== 'object' || (x.type !== 'wine' && x.type !== 'champagne')) return null;
+  const id = heltal(x.id, 1, 1e12);
+  const producer = rens(x.producer, 100);
+  const name = rens(x.name, 160);
+  if (!id || !(producer || name)) return null;
+  const farve = x.type === 'champagne' ? 'sparkling' : String(x.colour || '');
+  return {
+    id, type: x.type, producer, name,
+    vintage: heltal(x.vintage == null || x.vintage === '' ? NaN : x.vintage, 1800, 2100),
+    colour: VINFARVER.has(farve) ? farve : '',
+    country: rens(x.country, 60), region: rens(x.region, 100), grapes: rens(x.grapes, 160), sweetness: rens(x.sweetness, 40),
+    bottles: heltal(x.bottles, 1, 9999) || 1,
+    place: rens(x.place, 200),
+    drinkFrom: heltal(x.drinkFrom == null ? NaN : x.drinkFrom, 1800, 2200),
+    drinkTo: heltal(x.drinkTo == null ? NaN : x.drinkTo, 1800, 2200),
+    opened: x.opened === true
   };
 }
 
@@ -263,6 +290,7 @@ function opret({ setting, setSetting, log, timeoutMs, cacheMs }) {
   const TIMEOUT = timeoutMs || Number(process.env.KOKKERI_HUTI_TIMEOUT_MS) || 10000;
   const CACHE = cacheMs != null ? cacheMs : CACHE_MS;
   let cache = null;                    // { base, at, data }
+  let vinCache = null;                 // samme form - vin og champagne (v65)
   let naesteId = 1;
 
   const base = () => rensBase(setting('huti_url', ''));
@@ -346,6 +374,7 @@ function opret({ setting, setSetting, log, timeoutMs, cacheMs }) {
     setSetting('huti_privat', tilladPrivat ? '1' : '');
     gemStatus({ at: new Date().toISOString(), ok: true, total: r.beholdning.total, eatSoon: r.beholdning.eatSoon, canWrite: r.canWrite });
     cache = { base: b, at: Date.now(), data: r.beholdning };
+    vinCache = null;                    // en ny noegle eller en test skal ses med det samme
     return { ok: true, total: r.beholdning.total, eatSoon: r.beholdning.eatSoon, canWrite: r.canWrite };
   }
 
@@ -360,6 +389,7 @@ function opret({ setting, setSetting, log, timeoutMs, cacheMs }) {
     }
     gemStatus({ at: new Date().toISOString(), ok: true, total: r.beholdning.total, eatSoon: r.beholdning.eatSoon, canWrite: r.canWrite });
     cache = { base: b, at: Date.now(), data: r.beholdning };
+    vinCache = null;                    // en ny noegle eller en test skal ses med det samme
     return { ok: true, total: r.beholdning.total, eatSoon: r.beholdning.eatSoon, canWrite: r.canWrite };
   }
 
@@ -369,6 +399,7 @@ function opret({ setting, setSetting, log, timeoutMs, cacheMs }) {
     setSetting('huti_status', '');
     setSetting('huti_privat', '');
     cache = null;
+    vinCache = null;
     return { ok: true };
   }
 
@@ -383,6 +414,21 @@ function opret({ setting, setSetting, log, timeoutMs, cacheMs }) {
     if (!beh) { advar('pantry_for_planning gav intet brugbart svar'); return fejl('failed'); }
     cache = { base: b, at: Date.now(), data: beh };
     return Object.assign({ ok: true, at: cache.at }, beh);
+  }
+
+  /** Vin og champagne i huti (cachet som beholdningen). -> { ok, vine, at } eller fejl. En huti foer v61
+   *  (eller en bruger, som Flasker er lukket for) kender ikke vaerktoejet: `no_cellar`. */
+  async function vinkaelder() {
+    const b = base(); const k = noegle();
+    if (!b || !k) return fejl('not_set');
+    if (vinCache && vinCache.base === b && Date.now() - vinCache.at < CACHE) return { ok: true, at: vinCache.at, vine: vinCache.data };
+    const r = await rpc(b, k, [{ method: 'tools/call', params: { name: 'wine_cellar', arguments: {} } }]);
+    if (!r.ok) return r;
+    const sc = !r.svar[0].error && !r.svar[0].isError && r.svar[0].structuredContent;
+    if (!sc || !Array.isArray(sc.items)) { advar('wine_cellar gav intet brugbart svar (huti foer v61, eller Flasker er lukket?)'); return fejl('no_cellar'); }
+    const vine = sc.items.slice(0, MAKS_VINE).map(rensVin).filter(Boolean);
+    vinCache = { base: b, at: Date.now(), data: vine };
+    return { ok: true, at: vinCache.at, vine };
   }
 
   /** hutis indkoebsliste (kun de aabne poster), renset. ALTID et friskt kald - ét klik i
@@ -429,7 +475,7 @@ function opret({ setting, setSetting, log, timeoutMs, cacheMs }) {
     return { ok: true, taken: Number.isFinite(taget) ? taget : null, stock: v ? { id: v.id, name: v.name, quantity: v.quantity, unit: v.unit } : null };
   }
 
-  return { offentlig, forbind, test, afbryd, beholdning, indkoeb, tagUd, glemCache: () => { cache = null; } };
+  return { offentlig, forbind, test, afbryd, beholdning, vinkaelder, indkoeb, tagUd, glemCache: () => { cache = null; vinCache = null; } };
 }
 
-module.exports = { opret, rensBase, rensVare, rensPost, indkoebAf, postTekst, laesSvar, vareLinje, maengdeTekst, rens, ENHEDER, BESKED };
+module.exports = { opret, rensBase, rensVare, rensVin, rensPost, indkoebAf, postTekst, laesSvar, vareLinje, maengdeTekst, rens, ENHEDER, BESKED };

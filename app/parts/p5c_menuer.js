@@ -367,12 +367,12 @@ function menuRetModal(m, x) {
     </div>
     <label class="fld"><span>🍷 Vin eller drikke til (valgfrit)</span>
       <input id="mrVin" maxlength="120" autocomplete="off" value="${esc(d.wine || '')}"
-        placeholder="${S.settings.cellariusSet ? 'Søg i vinkælderen – eller skriv selv' : ''}"></label>
-    ${S.settings.cellariusSet ? '<div id="mrVinListe" class="vinvalg" hidden></div>' : ''}
+        placeholder="${S.settings.hutiSet ? 'Søg i vinene fra huti – eller skriv selv' : ''}"></label>
+    ${S.settings.hutiSet ? '<div id="mrVinListe" class="vinvalg" hidden></div>' : ''}
     <div class="actions"><button class="btn" id="mrLuk">Annullér</button>
       <button class="btn primary" id="mrGem">${x ? 'Gem' : 'Tilføj'}</button></div>`, el => {
     const f = id => el.querySelector(id);
-    if (S.settings.cellariusSet) vinVaelger(f('#mrVin'), f('#mrVinListe'));
+    if (S.settings.hutiSet) vinVaelger(f('#mrVin'), f('#mrVinListe'));
     if (!harOpskrift) f('#mrTekst').focus();
     f('#mrLuk').onclick = closeModal;
     f('#mrGem').onclick = async () => {

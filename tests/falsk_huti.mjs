@@ -48,10 +48,20 @@ const ONDSINDET = () => [
   { id: 22, name: '\u0000\u2028Torsk' + 'x'.repeat(500), word: 'torsk', quantity: 1e9, unit: 'kg', status: 'ok' }
 ];
 
+/* Som huti/app/mcp.js wine_cellar (huti v61). `f.vine = null` = en huti, der ikke kender vaerktoejet. */
+export const VINE = () => [
+  { id: 51, type: 'wine', producer: 'Terre del Barolo', name: 'Barolo', vintage: 2020, colour: 'red', country: 'Italien', region: 'Piemonte', grapes: 'Nebbiolo',
+    sweetness: '', bottles: 3, drinkFrom: 2024, drinkTo: 2090, opened: false, place: 'Kælder › Vinreol' },
+  { id: 52, type: 'wine', producer: 'Terre del Barolo', name: 'Barolo', vintage: 2020, colour: 'red', country: 'Italien', region: 'Piemonte', grapes: 'Nebbiolo',
+    sweetness: '', bottles: 1, drinkFrom: 2024, drinkTo: 2090, opened: false, place: 'Køkken' },
+  { id: 53, type: 'champagne', producer: 'Bollinger', name: 'Special Cuvée', vintage: null, colour: 'sparkling', country: '', region: 'Champagne', grapes: '',
+    sweetness: 'Brut', bottles: 2, drinkFrom: null, drinkTo: 2026, opened: false, place: '' }
+];
+
 export async function startFalskHuti() {
   /* `andre`: ikke-madvarer (huti v3: kind != food). pantry_for_planning viser dem ALDRIG,
    * men take_stock tager dem gerne ud - sikkerhedsreviewet viste ammunition. */
-  const f = { tilstand: 'ok', kald: [], varer: VARER(), poster: POSTER(), indkoebForm: 'items', andre: [{ id: 77, name: 'Riffelpatroner 9,3x62', quantity: 20, unit: 'pcs' }], taget: [] };
+  const f = { tilstand: 'ok', kald: [], varer: VARER(), poster: POSTER(), vine: VINE(), indkoebForm: 'items', andre: [{ id: 77, name: 'Riffelpatroner 9,3x62', quantity: 20, unit: 'pcs' }], taget: [] };
   const server = http.createServer((req, res) => {
     const dele = [];
     req.on('data', (d) => dele.push(d));
@@ -107,6 +117,10 @@ function behandl(f, b, scope) {
     const items = f.tilstand === 'ondsindet' ? ONDSINDET() : f.varer;
     return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: `Food: ${items.length} item(s)` }],
       structuredContent: { today: '2026-10-14', total: items.length, eatSoon: items.filter((x) => x.status === 'eat_soon').length, items } } };
+  }
+  if (navn === 'wine_cellar' && f.vine) {
+    return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: 'Wine and champagne' }],
+      structuredContent: { total: f.vine.length, bottles: f.vine.reduce((n, x) => n + x.bottles, 0), items: f.vine } } };
   }
   if (navn === 'shopping_list') {
     /* Som huti/app/mcp.js shopping_list */

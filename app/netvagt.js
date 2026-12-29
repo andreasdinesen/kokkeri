@@ -2,7 +2,7 @@
 /*
  * Kokkeri - netvagten: alle udgaaende kald til en adresse, en BRUGER har angivet
  * (opskriftsimport, crawl, billed-proxy, huti, egen AI-server, Home Assistant,
- * doda, Cellarius). Kopieret fra huti/app/netvagt.js (huti v2, 2026-10-14) og
+ * doda). Kopieret fra huti/app/netvagt.js (huti v2, 2026-10-14) og
  * udvidet med svarets headere, viderestillinger og en fetch-lignende indpakning.
  *
  * Sikkerhedsreviewet af huti-forbindelsen (2026-10-14): /api/fetch-recipe var en

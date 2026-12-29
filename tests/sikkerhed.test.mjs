@@ -6,7 +6,7 @@
  *  2. SSRF: netvagten (app/netvagt.js) - DNS ved hvert kald, alle svar tjekkes,
  *     forbindelsen bundet til den tjekkede IP, hvert hop i en viderestilling tjekkes,
  *     interne adresser kun for admin, ens fejl udadtil. Gaelder opskriftsimport,
- *     crawl, billed-proxy, huti, egen AI-server, Home Assistant, doda og Cellarius.
+ *     crawl, billed-proxy, huti, egen AI-server, Home Assistant og doda.
  *  3. CSRF-barrieren sammenligner MIME-essensen praecist.
  *  +  /api/settings: en ikke-admin kan ikke flytte en adresse vaek fra en gemt noegle,
  *     og kan ikke aabne registreringen.
