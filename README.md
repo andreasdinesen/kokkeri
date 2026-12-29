@@ -40,7 +40,7 @@ SQLite. **Ingen npm-afhængigheder, ingen CDN – alt kører lokalt.**
   print, og iCal-abonnement så madplanen vises i Apple/Google Kalender.
   Søg en bestemt ret frem og træk den ned på dagen (eller vælg den og peg på
   dagen, hvis du sidder med en telefon), sæt »Rester« ind med to klik, fjern
-  et måltid med ét — og byt en ret ud uden at lægge den ind forfra.
+  et måltid med ét, flyt alle dagens retter til en anden dag — og byt en ret ud uden at lægge den ind forfra.
   AI'en kan foreslå en hel uges madplan ud fra dine egne opskrifter.
 - **Menuer** 🥂: saml flere opskrifter til én aften – fx nytårsaften – fordelt på
   velkomst, forret, hovedret, dessert osv., med vin og retter uden opskrift.
@@ -142,6 +142,9 @@ genererede filer direkte.
 
 ## Versionshistorik
 
+- **v63**: **Flyt alle dagens retter** på madplanen: tryk »Flyt alle…« på dagen, eller træk i
+  dagens navn. Dagens menu følger med. Rettet: trækker du retter over én ad gangen, bytter de
+  kun plads, når der er præcis én ret på hver dag – ellers lægges retten til.
 - **v62**: **Menuer** 🥂 – et nyt menupunkt, der samler flere opskrifter til én aften, fx
   nytårsaften: retter fordelt på forret, hovedret, dessert osv., vin, menukort til print og
   én fælles indkøbsliste til antallet af gæster. Kan laves direkte af en dag på madplanen.

@@ -114,7 +114,7 @@
 /* Kokkeri frontend – vanilla JS, ingen frameworks.
  * Samlet af build-dele (app/parts/p*.js -> public/app.js). */
 
-const APP_VERSION = 62;
+const APP_VERSION = 63;
 
 /* localStorage kan kaste (privat vindue, blokerede cookies) - preferencer maa
  * aldrig kunne vaelte appen. */
@@ -3889,7 +3889,7 @@ RENDER.plan = () => {
   <div class="weekgrid">
     ${dates.map((d, i) => `
       <div class="daycol${d === today ? ' today' : ''}" data-date="${d}">
-        <div class="dhead">${WEEKDAYS_DA[i]} <span style="float:right;font-weight:400">${d.slice(8)}/${+d.slice(5, 7)}</span></div>
+        <div class="dhead"${(entriesByDate[d] || []).length ? ` draggable="true" data-dagtraek="${d}" title="Træk dagen til en anden dag for at flytte alle retterne"` : ''}>${WEEKDAYS_DA[i]} <span style="float:right;font-weight:400">${d.slice(8)}/${+d.slice(5, 7)}</span></div>
         ${(entriesByDate[d] || []).slice().sort((a, b) => slotOrder(slotOf(a)) - slotOrder(slotOf(b))).map(e => {
           const r = e.recipeId ? recipeById(e.recipeId) : null;
           const si = slotInfo(slotOf(e));
@@ -3903,11 +3903,14 @@ RENDER.plan = () => {
             ${hutiPlanMaerke(e)}
           </div>`;
         }).join('')}
-        ${madplanRetter(d).length > 1 ? `<button class="daymenu" data-dagmenu="${d}">🥂 ${K('festmenu').some(m => m.date === d) ? 'Se menuen' : 'Lav menu'}</button>` : ''}
+        ${(entriesByDate[d] || []).length > 1 ? `<div class="dagvalg">
+          ${madplanRetter(d).length > 1 ? `<button class="daymenu" data-dagmenu="${d}">🥂 ${K('festmenu').some(m => m.date === d) ? 'Se menuen' : 'Lav menu'}</button>` : ''}
+          <button class="daymenu" data-dagflyt="${d}">📅 Flyt alle…</button></div>` : ''}
         <button class="dayadd${S.planArm ? ' arm' : ''}" data-date="${d}">${S.planArm ? '⬇ Læg her' : '+ tilføj'}</button>
       </div>`).join('')}
   </div>
-  <p class="small muted">Træk en ret til en anden dag for at flytte den – ligger der allerede noget, bytter de plads.
+  <p class="small muted">Træk en ret til en anden dag for at flytte den – ligger der én ret på begge dage, bytter de plads.
+  Træk i dagens navn for at flytte alle dagens retter på én gang.
   Madplanen kan abonneres i din kalender-app – find iCal-linket under Indstillinger.</p>`;
 };
 RENDER.plan_bind = () => {
@@ -3960,6 +3963,13 @@ RENDER.plan_bind = () => {
     fjernPlanEntry(b.dataset.del);
   });
   $$('[data-dagmenu]').forEach(b => b.onclick = () => menuForDag(b.dataset.dagmenu));
+  $$('[data-dagflyt]').forEach(b => b.onclick = () => flytDagModal(b.dataset.dagflyt));
+  $$('[data-dagtraek]').forEach(h => {
+    h.ondragstart = ev => {
+      ev.dataTransfer.setData('text/plain', 'dag:' + h.dataset.dagtraek);
+      ev.dataTransfer.effectAllowed = 'move';
+    };
+  });
   $$('.dayadd').forEach(b => b.onclick = () => {
     if (S.planArm) return laegPaaDag(b.dataset.date, S.planArm, planSlot());
     planEntryModal(null, { date: b.dataset.date, slot: planSlot() });
@@ -3986,20 +3996,70 @@ RENDER.plan_bind = () => {
       const last = ev.dataTransfer.getData('text/plain') || '';
       if (last.startsWith('rec:')) laegPaaDag(col.dataset.date, { recipeId: last.slice(4) }, planSlot());
       else if (last.startsWith('text:')) laegPaaDag(col.dataset.date, { text: last.slice(5) }, planSlot());
+      else if (last.startsWith('dag:')) flytDag(last.slice(4), col.dataset.date);
       else if (last.startsWith('entry:')) movePlanEntry(last.slice(6), col.dataset.date);
     };
   });
 };
 
-/* flyt en madplan-linje til en anden dag; ligger der allerede noget paa
- * maaldagen I SAMME maaltid, bytter de plads (de fortraengte ryger til den
- * dag, der traekkes fra) - morgenmad fortraenger ikke aftensmad */
+/* Hvem skal den anden vej, naar `e` traekkes til toDate? Kun naar begge dage
+ * har praecis én ret i SAMME maaltid, er traekket en ombytning (morgenmad
+ * fortraenger ikke aftensmad). Er der flere, er dagen en menu med flere retter,
+ * og saa laegges retten bare til - ellers byttede ret nummer to den foerste
+ * tilbage igen (v63). */
+function planFortraengte(alle, e, toDate) {
+  const samme = dato => alle.filter(x => x.date === dato && x.id !== e.id && slotOf(x) === slotOf(e));
+  const paaMaalet = samme(toDate);
+  return paaMaalet.length === 1 && !samme(e.date).length ? paaMaalet : [];
+}
+
+/* Flyt ALLE dagens retter. De laegges til det, der evt. staar paa maaldagen.
+ * Dagens menu foelger med, naar det er dens retter, der flyttes. */
+async function flytDag(fra, til) {
+  const retter = K('planEntry').filter(e => e.date === fra);
+  if (!retter.length || !til || fra === til) return;
+  const menuer = K('festmenu').filter(m => m.date === fra &&
+    (m.retter || []).some(x => x.recipeId && retter.some(e => e.recipeId === x.recipeId)));
+  const flyttes = [...retter, ...menuer];
+  flyttes.forEach(x => { x.date = til; x.updatedAt = new Date().toISOString(); });
+  try { await saveBulk(flyttes); } catch (e) {
+    flyttes.forEach(x => { x.date = fra; });
+    render();
+    return toast('Kunne ikke flytte: ' + e.message, true);
+  }
+  toast(`${retter.length} ${retter.length === 1 ? 'ret' : 'retter'}${menuer.length ? ' og menuen' : ''} flyttet til ${
+    WEEKDAYS_DA[ugedagNr(til)].toLowerCase()} ${fmtDate(til)}`);
+  S.weekStart = mondayOf(til);
+  render();
+}
+/* touch har intet traek - og maaldagen kan ligge i en anden uge */
+function flytDagModal(fra) {
+  const n = K('planEntry').filter(e => e.date === fra).length;
+  openModal(`<h2>📅 Flyt alle ${n} retter</h2>
+    <p class="small muted">Fra ${WEEKDAYS_DA[ugedagNr(fra)].toLowerCase()} ${fmtDate(fra)}. Står der allerede noget på den nye dag, bliver det stående.</p>
+    <div class="rowflex">${weekDatesOf(mondayOf(fra)).filter(d => d !== fra).map(d =>
+      `<button class="btn" data-fdtil="${d}">${WEEKDAYS_DA[ugedagNr(d)]} ${+d.slice(8)}/${+d.slice(5, 7)}</button>`).join('')}</div>
+    <label class="fld" style="margin-top:14px"><span>… eller en anden dato</span><input id="fdDato" type="date"></label>
+    <div class="actions"><button class="btn" id="fdLuk">Annullér</button>
+      <button class="btn primary" id="fdGem">Flyt til datoen</button></div>`, m => {
+    const flyt = til => { closeModal(); flytDag(fra, til); };
+    m.querySelectorAll('[data-fdtil]').forEach(b => b.onclick = () => flyt(b.dataset.fdtil));
+    m.querySelector('#fdLuk').onclick = closeModal;
+    m.querySelector('#fdGem').onclick = () => {
+      const til = m.querySelector('#fdDato').value;
+      if (!til) return toast('Vælg en dato', true);
+      if (til === fra) return toast('Retterne står allerede på den dag', true);
+      flyt(til);
+    };
+  });
+}
+
+/* flyt én madplan-linje til en anden dag - se planFortraengte() */
 async function movePlanEntry(entryId, toDate) {
   const e = K('planEntry').find(x => x.id === entryId);
   if (!e || !toDate || e.date === toDate) return;
   const fromDate = e.date;
-  const displaced = K('planEntry').filter(x =>
-    x.date === toDate && x.id !== e.id && slotOf(x) === slotOf(e));
+  const displaced = planFortraengte(K('planEntry'), e, toDate);
   e.date = toDate;
   displaced.forEach(x => { x.date = fromDate; });
   await saveBulk([e, ...displaced]);

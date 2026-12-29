@@ -55,3 +55,20 @@ test('skaleret maengde rundes op til noget, man kan koebe', () => {
   assert.equal(een('½ citron'), '½ citron');
   assert.equal(een('2,5-3,5 fed hvidløg'), '2,5-3,5 fed hvidløg');
 });
+
+/* madplanen: hvornaar er et traek en ombytning? */
+const p5 = laes('p5_mealplan.js');
+vm.runInContext(stump(p5, 'const slotOf =', '\n') + '\n' + stump(p5, 'function planFortraengte', '/* Flyt ALLE') + '\nthis.fort = planFortraengte;', ctx);
+const byttes = (e, til, ...andre) => ctx.fort([e, ...andre], e, til).map(x => x.id).join();
+const ret = (id, date, slot) => ({ id, date, slot });
+test('én ret paa hver dag bytter plads', () => {
+  assert.equal(byttes(ret('a', '29'), '31', ret('b', '31')), 'b');
+});
+test('flere retter paa en af dagene: retten laegges til, intet byttes', () => {
+  assert.equal(byttes(ret('a', '29'), '31', ret('b', '31'), ret('c', '29')), '');
+  assert.equal(byttes(ret('a', '29'), '31', ret('b', '31'), ret('c', '31')), '');
+});
+test('et andet maaltid tæller ikke med', () => {
+  assert.equal(byttes(ret('a', '29'), '31', ret('b', '31', 'lunch')), '');
+  assert.equal(byttes(ret('a', '29'), '31', ret('b', '31'), ret('c', '29', 'lunch')), 'b');
+});
