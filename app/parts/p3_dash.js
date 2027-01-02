@@ -53,7 +53,7 @@ RENDER.dash = () => {
   </div>
 
   ${latest.length ? `<h2>Seneste opskrifter</h2>
-  <div class="recgrid">${latest.map(recipeCardHtml).join('')}</div>` : `
+  <div class="recgrid">${latest.map(r => recipeCardHtml(r)).join('')}</div>` : `
   <div class="panelbox center" style="padding:40px">
     <div style="font-size:40px">🍳</div>
     <h2 style="margin-top:8px">Velkommen til Kokkeri</h2>

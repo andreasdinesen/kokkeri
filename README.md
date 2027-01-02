@@ -146,6 +146,8 @@ genererede filer direkte.
 
 ## Versionshistorik
 
+- **v67**: Overblik viser igen **Seneste opskrifter** rigtigt. Siden v66 stod der »[object Object]« og en
+  overflødig »Vælg kategori …« på kortene. Kun visningen var forkert; opskrifterne er uændrede.
 - **v66**: **Drinks** 🍸 – et nyt menupunkt, der kun viser drinks. Udvælg nogle af dem til en fest,
   og vis kun de udvalgte.
 - **v65**: **Vin og champagne kommer fra huti** i stedet for Cellarius: vinfeltet på madplanen og i

@@ -115,7 +115,7 @@
 /* Kokkeri frontend – vanilla JS, ingen frameworks.
  * Samlet af build-dele (app/parts/p*.js -> public/app.js). */
 
-const APP_VERSION = 66;
+const APP_VERSION = 67;
 
 /* localStorage kan kaste (privat vindue, blokerede cookies) - preferencer maa
  * aldrig kunne vaelte appen. */
@@ -1650,7 +1650,7 @@ RENDER.dash = () => {
   </div>
 
   ${latest.length ? `<h2>Seneste opskrifter</h2>
-  <div class="recgrid">${latest.map(recipeCardHtml).join('')}</div>` : `
+  <div class="recgrid">${latest.map(r => recipeCardHtml(r)).join('')}</div>` : `
   <div class="panelbox center" style="padding:40px">
     <div style="font-size:40px">🍳</div>
     <h2 style="margin-top:8px">Velkommen til Kokkeri</h2>
